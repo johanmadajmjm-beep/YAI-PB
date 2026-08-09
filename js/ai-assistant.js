@@ -522,13 +522,17 @@ var AI_SYSTEM_PROMPT = [
    Header 'Content-Type: application/json' memicu preflight → diblokir browser.
    Solusi: kirim sebagai text/plain (SIMPLE REQUEST, tanpa preflight).
    GAS tetap membaca e.postData.contents (teks mentah) lalu JSON.parse,
-   jadi isi JSON tetap terbaca dengan benar di sisi server. */
+   jadi isi JSON tetap terbaca dengan benar di sisi server.
+
+   PENTING — ACTION: doPost membaca action dari body (body.action), BUKAN
+   dari query string URL. Maka 'action' harus disertakan DI DALAM body,
+   sama seperti action lain (uploadPJUM, verifSandi, dll). */
 async function callProxy(body) {
-  var url = AI_PROXY_URL + '?action=aiProxy';
-  var resp = await fetch(url, {
+  var payload = Object.assign({ action: 'aiProxy' }, body);
+  var resp = await fetch(AI_PROXY_URL, {
     method:  'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body:    JSON.stringify(body),
+    body:    JSON.stringify(payload),
     redirect: 'follow'
   });
   if (!resp.ok) {
