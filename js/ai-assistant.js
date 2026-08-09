@@ -517,13 +517,19 @@ var AI_SYSTEM_PROMPT = [
   '- Program aktif: BEN, MPIG, NLR, dan program lain di YAI'
 ].join('\n');
 
-/* Helper: kirim request ke GAS proxy (format Gemini) */
+/* Helper: kirim request ke GAS proxy (format Gemini)
+   PENTING — CORS: Google Apps Script tidak bisa menangani preflight OPTIONS.
+   Header 'Content-Type: application/json' memicu preflight → diblokir browser.
+   Solusi: kirim sebagai text/plain (SIMPLE REQUEST, tanpa preflight).
+   GAS tetap membaca e.postData.contents (teks mentah) lalu JSON.parse,
+   jadi isi JSON tetap terbaca dengan benar di sisi server. */
 async function callProxy(body) {
   var url = AI_PROXY_URL + '?action=aiProxy';
   var resp = await fetch(url, {
     method:  'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify(body)
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body:    JSON.stringify(body),
+    redirect: 'follow'
   });
   if (!resp.ok) {
     var err = await resp.json().catch(function() { return {}; });
