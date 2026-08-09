@@ -1,35 +1,42 @@
 /* ═══════════════════════════════════════════════════════════════
-   ai-assistant.js — Asisten YAI-PB v2.0 | Function Calling Edition
-   Build: 2026-08-05
+   ai-assistant.js — Asisten YAI-PB v3.0 | Gemini Function Calling
+   Build: 2026-08-09
 
-   Arsitektur:
-   • Claude (claude-sonnet-4-6) = reasoning layer — memahami pertanyaan,
-     memilih tool, menyusun jawaban natural
+   Arsitektur (TIDAK BERUBAH dari desain sebelumnya):
+   • Gemini (gemini-flash-latest) = reasoning layer — memahami
+     pertanyaan, memilih tool, menyusun jawaban natural
    • Tool functions = data layer — query langsung ke rawBenef / rawPjum
      yang sudah ada di memory browser (sudah bersih & ternormalisasi oleh api.js)
-   • GAS tidak dipanggil — data sudah ada, tidak perlu round-trip HTTP
+   • Gemini dipanggil lewat GAS proxy (action=aiProxy) sehingga API key
+     tidak pernah terekspos di browser dan bebas dari masalah CORS.
 
-   Mengapa tidak kirim data ke AI:
-   • rawBenef bisa 30.000+ baris → context overflow → halusinasi
-   • Tool approach: AI hanya menerima hasil agregasi yang spesifik dan akurat
+   Mengapa tidak kirim seluruh data ke AI:
+   • rawBenef bisa puluhan ribu baris → context overflow → halusinasi
+   • Tool approach: AI hanya menerima hasil agregasi yang spesifik & akurat
+
+   Alur:
+   Kamu → Gemini pilih functionCall → SISTEM hitung dari data lokal
+        → hasil (functionResponse) balik ke Gemini → Gemini jawab natural
 ═══════════════════════════════════════════════════════════════ */
 
 /* ══════════════════════════════════════════════════
    KONFIGURASI
 ══════════════════════════════════════════════════ */
-/* API key Claude diambil dari GAS (tidak diekspos di browser).
-   Endpoint ini hanya meneruskan request ke Anthropic dan mengembalikan respons.
-   Ganti dengan deployment GAS Anda. */
-var AI_PROXY_URL = window.GAS_URL || '';  /* Reuse GAS_URL dari api.js */
-var AI_MODEL     = 'claude-sonnet-4-6';
+/* Gemini dipanggil via GAS proxy. API key Gemini disimpan di GAS
+   Script Properties (GEMINI_API_KEY), tidak diekspos di browser.
+   AI_PROXY_URL me-reuse GAS_URL dari api.js. */
+var AI_PROXY_URL  = window.GAS_URL || '';
+var AI_MODEL      = 'gemini-flash-latest';
 var AI_MAX_TOKENS = 1024;
 
 /* ══════════════════════════════════════════════════
-   1. TOOL DEFINITIONS
-   Dikirim ke Claude API agar Claude bisa memilih fungsi yang tepat.
-   Setiap tool.name harus sama persis dengan kunci di TOOL_EXECUTORS di bawah.
+   1. TOOL DEFINITIONS (format Gemini: functionDeclarations)
+   Nama tiap tool harus sama persis dengan kunci di TOOL_EXECUTORS.
+   Catatan Gemini: tidak ada konsep "null" seperti Anthropic — parameter
+   yang tidak disebut user cukup TIDAK dikirim. Executor memperlakukan
+   parameter kosong sebagai "semua" (matchStr mengembalikan true).
 ══════════════════════════════════════════════════ */
-var YAI_TOOLS = [
+var YAI_FUNCTION_DECLARATIONS = [
 
   /* ── BENEF ──────────────────────────────────────── */
   {
@@ -37,21 +44,20 @@ var YAI_TOOLS = [
     description: 'Hitung jumlah benefisiari (penerima manfaat) unik. ' +
       'Gunakan saat user bertanya "berapa jumlah", "berapa total", "berapa banyak" benef. ' +
       'Unik berarti satu orang yang ikut banyak kegiatan tetap dihitung 1. ' +
-      'Semua parameter opsional — kosongkan yang tidak disebutkan user.',
-    input_schema: {
+      'Semua parameter opsional — jangan kirim parameter yang tidak disebutkan user.',
+    parameters: {
       type: 'object',
       properties: {
-        kecamatan:  { type: 'string', description: 'Nama kecamatan (sebagian nama boleh). Null = semua.' },
-        desa:       { type: 'string', description: 'Nama desa (sebagian nama boleh). Null = semua.' },
-        staf:       { type: 'string', description: 'Nama staf/CBR Worker (sebagian nama boleh). Null = semua.' },
-        proyek:     { type: 'string', description: 'Nama program/proyek. Null = semua.' },
-        bulan:      { type: 'integer', description: 'Bulan 1-12. Null = semua bulan.' },
-        tahun:      { type: 'integer', description: 'Tahun misal 2026. Null = semua tahun.' },
-        gender:     { type: 'string', enum: ['L', 'P'], description: 'Filter gender. Null = semua.' },
-        kategori:   { type: 'string', description: 'Kategori benef (anak/dewasa/dll). Null = semua.' },
-        disabilitas:{ type: 'string', description: 'Jenis disabilitas. Null = semua.' }
-      },
-      required: []
+        kecamatan:   { type: 'string', description: 'Nama kecamatan (sebagian nama boleh). Kosongkan = semua.' },
+        desa:        { type: 'string', description: 'Nama desa (sebagian nama boleh). Kosongkan = semua.' },
+        staf:        { type: 'string', description: 'Nama staf/CBR Worker (sebagian nama boleh). Kosongkan = semua.' },
+        proyek:      { type: 'string', description: 'Nama program/proyek. Kosongkan = semua.' },
+        bulan:       { type: 'integer', description: 'Bulan 1-12. Kosongkan = semua bulan.' },
+        tahun:       { type: 'integer', description: 'Tahun misal 2026. Kosongkan = semua tahun.' },
+        gender:      { type: 'string', enum: ['L', 'P'], description: 'Filter gender. Kosongkan = semua.' },
+        kategori:    { type: 'string', description: 'Kategori benef (anak/dewasa/dll). Kosongkan = semua.' },
+        disabilitas: { type: 'string', description: 'Jenis disabilitas. Kosongkan = semua.' }
+      }
     }
   },
 
@@ -60,14 +66,14 @@ var YAI_TOOLS = [
     description: 'Hitung benef unik dikelompokkan per desa atau per kecamatan. ' +
       'Gunakan saat user bertanya "desa mana yang terbanyak/tertinggi", ' +
       '"ranking wilayah", "perbandingan antar desa/kecamatan", atau meminta daftar wilayah beserta jumlahnya.',
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: {
         group_by: { type: 'string', enum: ['desa', 'kecamatan'], description: 'Level pengelompokan.' },
-        bulan:    { type: 'integer', description: 'Filter bulan. Null = semua.' },
-        tahun:    { type: 'integer', description: 'Filter tahun. Null = semua.' },
-        staf:     { type: 'string',  description: 'Filter nama staf. Null = semua.' },
-        top_n:    { type: 'integer', description: 'Ambil N teratas saja. Null = semua wilayah.' }
+        bulan:    { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun:    { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' },
+        staf:     { type: 'string',  description: 'Filter nama staf. Kosongkan = semua.' },
+        top_n:    { type: 'integer', description: 'Ambil N teratas saja. Kosongkan = semua wilayah.' }
       },
       required: ['group_by']
     }
@@ -78,15 +84,15 @@ var YAI_TOOLS = [
     description: 'Bandingkan jumlah benef antara dua periode (bulan/tahun). ' +
       'Gunakan saat user minta perbandingan, tren, atau selisih antar waktu. ' +
       'Contoh: "bandingkan bulan ini dengan bulan lalu", "naik atau turun?".',
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: {
         bulan_awal:  { type: 'integer' },
         tahun_awal:  { type: 'integer' },
         bulan_akhir: { type: 'integer' },
         tahun_akhir: { type: 'integer' },
-        kecamatan:   { type: 'string', description: 'Filter kecamatan. Null = semua.' },
-        staf:        { type: 'string', description: 'Filter staf. Null = semua.' }
+        kecamatan:   { type: 'string', description: 'Filter kecamatan. Kosongkan = semua.' },
+        staf:        { type: 'string', description: 'Filter staf. Kosongkan = semua.' }
       },
       required: ['bulan_awal', 'tahun_awal', 'bulan_akhir', 'tahun_akhir']
     }
@@ -95,18 +101,17 @@ var YAI_TOOLS = [
   /* ── PJUM ──────────────────────────────────────── */
   {
     name: 'getPJUMSummary',
-    description: 'Ringkasan anggaran PJUM: total realisasi, jumlah transaksi, realisasi per benef. ' +
+    description: 'Ringkasan anggaran PJUM: total realisasi, jumlah transaksi, realisasi per staf. ' +
       'Gunakan untuk pertanyaan umum tentang biaya, anggaran, atau pengeluaran.',
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: {
-        staf:      { type: 'string',  description: 'Filter nama staf. Null = semua.' },
-        kecamatan: { type: 'string',  description: 'Filter kecamatan. Null = semua.' },
-        proyek:    { type: 'string',  description: 'Filter program. Null = semua.' },
-        bulan:     { type: 'integer', description: 'Filter bulan. Null = semua.' },
-        tahun:     { type: 'integer', description: 'Filter tahun. Null = semua.' }
-      },
-      required: []
+        staf:      { type: 'string',  description: 'Filter nama staf. Kosongkan = semua.' },
+        kecamatan: { type: 'string',  description: 'Filter kecamatan. Kosongkan = semua.' },
+        proyek:    { type: 'string',  description: 'Filter program. Kosongkan = semua.' },
+        bulan:     { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun:     { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' }
+      }
     }
   },
 
@@ -116,13 +121,13 @@ var YAI_TOOLS = [
       'Gunakan saat user menyebut nama orang dan bertanya tentang kegiatan, ' +
       'aktivitas, atau anggaran mereka. ' +
       'Contoh: "Johan melakukan kegiatan apa?", "berapa anggaran yang dipakai Eni?".',
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: {
         staf:      { type: 'string',  description: 'Nama staf (sebagian nama boleh, wajib diisi).' },
-        bulan:     { type: 'integer', description: 'Filter bulan. Null = semua.' },
-        tahun:     { type: 'integer', description: 'Filter tahun. Null = semua.' },
-        kecamatan: { type: 'string',  description: 'Filter kecamatan. Null = semua.' }
+        bulan:     { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun:     { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' },
+        kecamatan: { type: 'string',  description: 'Filter kecamatan. Kosongkan = semua.' }
       },
       required: ['staf']
     }
@@ -133,14 +138,13 @@ var YAI_TOOLS = [
     description: 'Rincian penggunaan anggaran PJUM dikelompokkan per kategori biaya ' +
       '(Transport, Konsumsi, ATK, Fee Narasumber, dll). ' +
       'Gunakan untuk pertanyaan tentang komposisi atau rincian pengeluaran.',
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: {
-        staf:  { type: 'string',  description: 'Filter nama staf. Null = semua.' },
-        bulan: { type: 'integer', description: 'Filter bulan. Null = semua.' },
-        tahun: { type: 'integer', description: 'Filter tahun. Null = semua.' }
-      },
-      required: []
+        staf:  { type: 'string',  description: 'Filter nama staf. Kosongkan = semua.' },
+        bulan: { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun: { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' }
+      }
     }
   },
 
@@ -150,12 +154,12 @@ var YAI_TOOLS = [
     description: 'Periksa staf mana yang sudah/belum mengirim data PJUM atau Benef untuk periode tertentu. ' +
       'Gunakan saat user bertanya "siapa yang belum upload?", "data mana yang belum masuk?", ' +
       '"apakah ada laporan yang kurang?".',
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: {
         dataset: { type: 'string', enum: ['PJUM', 'Benef', 'semua'], description: 'Dataset yang dicek.' },
-        bulan:   { type: 'integer', description: 'Bulan yang dicek. Null = semua bulan.' },
-        tahun:   { type: 'integer', description: 'Tahun yang dicek. Null = semua tahun.' }
+        bulan:   { type: 'integer', description: 'Bulan yang dicek. Kosongkan = semua bulan.' },
+        tahun:   { type: 'integer', description: 'Tahun yang dicek. Kosongkan = semua tahun.' }
       },
       required: ['dataset']
     }
@@ -166,14 +170,14 @@ var YAI_TOOLS = [
     description: 'Ambil daftar semua nama staf yang ada dalam sistem. ' +
       'Gunakan saat user bertanya "siapa saja stafnya?", atau saat nama yang disebut user ' +
       'tidak jelas dan perlu dikonfirmasi.',
-    input_schema: { type: 'object', properties: {}, required: [] }
+    parameters: { type: 'object', properties: {} }
   },
 
   {
     name: 'getBenefProfile',
     description: 'Cari profil atau data satu orang benef berdasarkan nama. ' +
       'Gunakan saat user menyebut nama spesifik dan bertanya tentang data orang tersebut.',
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: {
         nama: { type: 'string', description: 'Nama benef (sebagian nama boleh).' }
@@ -183,20 +187,22 @@ var YAI_TOOLS = [
   }
 ];
 
+/* Tool yang dikirim ke Gemini: satu objek berisi functionDeclarations */
+var YAI_TOOLS = [{ functionDeclarations: YAI_FUNCTION_DECLARATIONS }];
+
 /* ══════════════════════════════════════════════════
-   2. TOOL EXECUTORS
-   Fungsi-fungsi yang dijalankan di browser menggunakan
-   rawBenef / rawPjum yang sudah ada di window.
+   2. TOOL EXECUTORS  (TIDAK BERUBAH — netral terhadap provider)
+   Fungsi yang dijalankan di browser menggunakan rawBenef / rawPjum.
    Tidak ada HTTP request — semua kalkulasi lokal.
 ══════════════════════════════════════════════════ */
 
-/* Helper: filter rawBenef/rawPjum berdasarkan parameter teks (partial match, case-insensitive) */
+/* Helper: filter berdasarkan parameter teks (partial match, case-insensitive) */
 function matchStr(rowVal, filter) {
   if (!filter) return true;
   return String(rowVal || '').toLowerCase().indexOf(filter.toLowerCase()) > -1;
 }
 
-/* Helper: filter berdasarkan bulan dan tahun dari field tgl "yyyy-MM" */
+/* Helper: filter berdasarkan bulan & tahun dari field tgl "yyyy-MM" */
 function matchPeriod(row, fieldIndex, bulan, tahun) {
   if (!bulan && !tahun) return true;
   var tgl = window.validTgl(row[fieldIndex]);
@@ -291,7 +297,6 @@ var TOOL_EXECUTORS = {
           && matchStr(r[P.proyek],  p.proyek)
           && matchPeriod(r, P.tgl, p.bulan, p.tahun);
     });
-    /* filter kecamatan dari benef rows yang sesuai staf/periode jika diminta */
     var totalRealisasi = filtered.reduce(function(s, r) {
       return s + (parseFloat(r[P.jumlah]) || 0);
     }, 0);
@@ -324,7 +329,6 @@ var TOOL_EXECUTORS = {
       return matchStr(r[P.staf], p.staf)
           && matchPeriod(r, P.tgl, p.bulan, p.tahun);
     });
-    /* Group by kegiatan */
     var kegMap = {};
     filtered.forEach(function(r) {
       var k = String(r[P.kegiatan] || 'Tidak tercatat').trim();
@@ -344,7 +348,6 @@ var TOOL_EXECUTORS = {
       };
     }).sort(function(a, b) { return b.jumlah_transaksi - a.jumlah_transaksi; });
 
-    /* Benef yang didampingi staf ini di periode sama */
     var benefRows = window.rawBenef.filter(function(r) {
       return matchStr(r[B.staf], p.staf)
           && matchPeriod(r, B.tgl, p.bulan, p.tahun);
@@ -439,7 +442,6 @@ var TOOL_EXECUTORS = {
       return matchStr(r[B.nama], p.nama);
     });
     if (matches.length === 0) return { ditemukan: false, nama_query: p.nama };
-    /* Ambil data unik per orang (kode/nama+desa) */
     var orangSet = {};
     matches.forEach(function(r) {
       var key = window.benefKey(r);
@@ -466,14 +468,14 @@ var TOOL_EXECUTORS = {
       ditemukan: true,
       nama_query: p.nama,
       jumlah_orang_ditemukan: profil.length,
-      profil: profil.slice(0, 5)  /* Batasi 5 hasil agar tidak terlalu panjang */
+      profil: profil.slice(0, 5)
     };
   }
 
 };
 
 /* ══════════════════════════════════════════════════
-   3. TOOL EXECUTOR — jalankan tool yang dipilih Claude
+   3. TOOL EXECUTOR — jalankan tool yang dipilih Gemini
 ══════════════════════════════════════════════════ */
 function executeTool(toolName, toolInput) {
   var executor = TOOL_EXECUTORS[toolName];
@@ -488,25 +490,25 @@ function executeTool(toolName, toolInput) {
 }
 
 /* ══════════════════════════════════════════════════
-   4. CLAUDE API CALL — via GAS proxy
-   GAS proxy meneruskan request ke Anthropic API
-   sehingga API key tidak terekspos di browser.
+   4. GEMINI API CALL — via GAS proxy
+   GAS proxy (action=aiProxy) meneruskan request ke Gemini API
+   sehingga API key tidak terekspos di browser & bebas CORS.
 
-   GAS perlu menangani action=aiProxy dengan body:
-   { model, max_tokens, system, tools, messages }
-   dan mengembalikan response Anthropic API apa adanya.
+   GAS menerima body: { model, systemInstruction, contents, tools,
+   toolConfig, generationConfig } dan mengembalikan response Gemini
+   apa adanya (GenerateContentResponse).
 ══════════════════════════════════════════════════ */
 var AI_SYSTEM_PROMPT = [
   'Kamu adalah Asisten AI untuk Dashboard YAI-PB (Yayasan Ayo Indonesia — Program BEN).',
   'Tugasmu membantu koordinator dan staf memahami data program.',
   '',
   'ATURAN WAJIB:',
-  '1. Jangan pernah mengarang atau menebak angka. Semua data HARUS dari hasil tool.',
-  '2. Jika pertanyaan menyangkut data (jumlah, nama, anggaran, wilayah) — SELALU panggil tool dulu.',
-  '3. Jika hasil tool kosong, sampaikan bahwa data tidak ditemukan untuk filter tersebut.',
+  '1. Jangan pernah mengarang atau menebak angka. Semua data HARUS dari hasil function/tool.',
+  '2. Jika pertanyaan menyangkut data (jumlah, nama, anggaran, wilayah) — SELALU panggil function dulu.',
+  '3. Jika hasil function kosong, sampaikan bahwa data tidak ditemukan untuk filter tersebut.',
   '4. Gunakan Bahasa Indonesia yang ramah, jelas, dan profesional.',
   '5. Format jawaban dengan ringkas. Gunakan poin jika ada banyak item.',
-  '6. Untuk pertanyaan umum atau konseptual (bukan data), jawab langsung tanpa tool.',
+  '6. Untuk pertanyaan umum atau konseptual (bukan data), jawab langsung tanpa function.',
   '',
   'Konteks domain:',
   '- Benef = penerima manfaat (anak/orang muda dengan disabilitas)',
@@ -515,61 +517,7 @@ var AI_SYSTEM_PROMPT = [
   '- Program aktif: BEN, MPIG, NLR, dan program lain di YAI'
 ].join('\n');
 
-async function callClaudeWithTools(userMessage, chatHistory) {
-  /* Susun messages: history + pesan baru */
-  var messages = [];
-  chatHistory.slice(-8).forEach(function(msg) {    /* max 8 pesan history */
-    messages.push({ role: msg.role, content: msg.content });
-  });
-  messages.push({ role: 'user', content: userMessage });
-
-  /* === Putaran 1: Claude memilih tool atau langsung jawab === */
-  var resp1 = await callProxy({
-    model: AI_MODEL,
-    max_tokens: AI_MAX_TOKENS,
-    system: AI_SYSTEM_PROMPT,
-    tools: YAI_TOOLS,
-    messages: messages
-  });
-
-  /* Jika Claude tidak memanggil tool → langsung return teks */
-  if (resp1.stop_reason !== 'tool_use') {
-    var textBlock = (resp1.content || []).find(function(b) { return b.type === 'text'; });
-    return textBlock ? textBlock.text : '(Tidak ada respons)';
-  }
-
-  /* === Claude memilih tool: jalankan semua tool_use block === */
-  var toolResults = [];
-  var toolUseBlocks = (resp1.content || []).filter(function(b) { return b.type === 'tool_use'; });
-
-  toolUseBlocks.forEach(function(block) {
-    var result = executeTool(block.name, block.input);
-    toolResults.push({
-      type: 'tool_result',
-      tool_use_id: block.id,
-      content: JSON.stringify(result)
-    });
-  });
-
-  /* === Putaran 2: kirim hasil tool → Claude susun jawaban final === */
-  var messages2 = messages.concat([
-    { role: 'assistant', content: resp1.content },
-    { role: 'user',      content: toolResults }
-  ]);
-
-  var resp2 = await callProxy({
-    model: AI_MODEL,
-    max_tokens: AI_MAX_TOKENS,
-    system: AI_SYSTEM_PROMPT,
-    tools: YAI_TOOLS,
-    messages: messages2
-  });
-
-  var finalText = (resp2.content || []).find(function(b) { return b.type === 'text'; });
-  return finalText ? finalText.text : '(Tidak ada respons dari AI)';
-}
-
-/* Helper: kirim request ke GAS proxy */
+/* Helper: kirim request ke GAS proxy (format Gemini) */
 async function callProxy(body) {
   var url = AI_PROXY_URL + '?action=aiProxy';
   var resp = await fetch(url, {
@@ -579,15 +527,50 @@ async function callProxy(body) {
   });
   if (!resp.ok) {
     var err = await resp.json().catch(function() { return {}; });
-    throw new Error(err.error || 'HTTP ' + resp.status);
+    throw new Error((err && err.error) ? (typeof err.error === 'string' ? err.error : err.error.message) : ('HTTP ' + resp.status));
   }
-  return await resp.json();
+  var data = await resp.json();
+  if (data && data.error) {
+    throw new Error(typeof data.error === 'string' ? data.error : (data.error.message || 'Gemini error'));
+  }
+  return data;
+}
+
+/* Helper: susun body request Gemini */
+function buildGeminiBody(contents) {
+  return {
+    model: AI_MODEL,
+    systemInstruction: { parts: [{ text: AI_SYSTEM_PROMPT }] },
+    contents: contents,
+    tools: YAI_TOOLS,
+    toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+    generationConfig: { maxOutputTokens: AI_MAX_TOKENS, temperature: 0 }
+  };
+}
+
+/* Helper: ambil parts kandidat pertama dari response Gemini */
+function firstCandidateParts(resp) {
+  if (!resp || !resp.candidates || !resp.candidates.length) return [];
+  var c = resp.candidates[0];
+  return (c.content && c.content.parts) ? c.content.parts : [];
+}
+
+/* Helper: kumpulkan semua functionCall dari parts */
+function extractFunctionCalls(parts) {
+  return parts.filter(function(p) { return p.functionCall; })
+              .map(function(p) { return p.functionCall; });
+}
+
+/* Helper: gabungkan semua teks dari parts */
+function extractText(parts) {
+  return parts.filter(function(p) { return typeof p.text === 'string'; })
+              .map(function(p) { return p.text; })
+              .join('\n')
+              .trim();
 }
 
 /* ══════════════════════════════════════════════════
-   5. UI — Widget Chat (dipertahankan dari v1.0)
-   Hanya fungsi AI backend yang diganti.
-   Tampilan identik agar tidak perlu perubahan CSS/HTML.
+   5. UI — Widget Chat
 ══════════════════════════════════════════════════ */
 function injectAIWidget() {
   var style = document.createElement('style');
@@ -622,7 +605,6 @@ function injectAIWidget() {
     '.ai-msg.user{align-self:flex-end;background:#F97316;color:#fff;border-bottom-right-radius:4px;}',
     '.ai-msg.bot{align-self:flex-start;background:var(--surface,#f3f4f6);color:var(--text1,#111);border-bottom-left-radius:4px;}',
     '.ai-msg.bot a{color:#F97316;}',
-    /* Label kecil "mengambil data..." saat tool sedang berjalan */
     '.ai-tool-indicator{align-self:flex-start;font-size:11px;color:var(--text3,#9ca3af);',
     'padding:4px 10px;background:var(--surface,#f3f4f6);border-radius:20px;display:flex;align-items:center;gap:5px;}',
     '.ai-tool-dot{width:6px;height:6px;border-radius:50%;background:#F97316;animation:ai-pulse 1.2s infinite;}',
@@ -727,7 +709,7 @@ function initAIAssistant() {
   var statusTxt = document.getElementById('ai-status-txt');
   var badge     = document.getElementById('ai-fab-badge');
 
-  /* chatHistory menyimpan format Anthropic: [{role, content}] */
+  /* chatHistory format Gemini: [{ role:'user'|'model', parts:[{text}] }] */
   var chatHistory = [];
   var isOpen      = false;
   var isLoading   = false;
@@ -774,22 +756,21 @@ function initAIAssistant() {
     return div;
   }
 
-  /* Indikator kecil saat tool sedang dieksekusi */
   function showToolIndicator(toolName) {
     removeToolIndicator();
     var div = document.createElement('div');
     div.className  = 'ai-tool-indicator';
     div.id         = 'ai-tool-indicator';
     var label = {
-      getBenefCount:       'Menghitung benefisiari…',
-      getBenefByWilayah:   'Menganalisis wilayah…',
-      getBenefTrend:       'Membandingkan periode…',
-      getPJUMSummary:      'Merangkum anggaran…',
-      getKegiatanByStaf:   'Mencari kegiatan staf…',
+      getBenefCount:        'Menghitung benefisiari…',
+      getBenefByWilayah:    'Menganalisis wilayah…',
+      getBenefTrend:        'Membandingkan periode…',
+      getPJUMSummary:       'Merangkum anggaran…',
+      getKegiatanByStaf:    'Mencari kegiatan staf…',
       getAnggaranByKategori:'Merinci komponen biaya…',
-      checkKelengkapanData:'Memeriksa kelengkapan data…',
-      getListStaf:         'Mengambil daftar staf…',
-      getBenefProfile:     'Mencari profil benef…'
+      checkKelengkapanData: 'Memeriksa kelengkapan data…',
+      getListStaf:          'Mengambil daftar staf…',
+      getBenefProfile:      'Mencari profil benef…'
     }[toolName] || 'Mengambil data…';
     div.innerHTML = '<div class="ai-tool-dot"></div>' + label;
     msgArea.appendChild(div);
@@ -836,7 +817,6 @@ function initAIAssistant() {
       return;
     }
 
-    /* Cek apakah GAS proxy URL tersedia */
     if (!AI_PROXY_URL) {
       appendBotMsg('⚠️ AI Proxy URL belum dikonfigurasi. Pastikan GAS_URL sudah diset dan GAS mendukung action=aiProxy.');
       return;
@@ -852,19 +832,14 @@ function initAIAssistant() {
     showTyping();
 
     try {
-      /* Intercept: tampilkan tool indicator sebelum tool dieksekusi.
-         Kita wrap callClaudeWithTools agar bisa menampilkan indikator.
-         Strategi: panggil Claude putaran 1 langsung (bukan lewat wrapper),
-         tampilkan indikator, lalu jalankan tool, lalu putaran 2. */
-      var reply = await callClaudeWithToolsAndUI(userText);
+      var reply = await runGeminiConversation(userText);
 
       removeTyping();
       removeToolIndicator();
       appendBotMsg(reply);
 
-      /* Simpan ke history dalam format Anthropic */
-      chatHistory.push({ role: 'user',      content: userText });
-      chatHistory.push({ role: 'assistant', content: reply });
+      chatHistory.push({ role: 'user',  parts: [{ text: userText }] });
+      chatHistory.push({ role: 'model', parts: [{ text: reply }] });
       if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
 
       statusTxt.textContent = 'Siap membantu';
@@ -881,64 +856,56 @@ function initAIAssistant() {
     input.focus();
   }
 
-  /* Versi sendMessage dengan UI feedback per tool */
-  async function callClaudeWithToolsAndUI(userText) {
-    var messages = [];
-    chatHistory.slice(-8).forEach(function(msg) {
-      messages.push({ role: msg.role, content: msg.content });
+  /* ── Inti: percakapan Gemini dengan function calling + UI feedback ──
+     Putaran 1: Gemini pilih functionCall (atau jawab langsung)
+     SISTEM  : jalankan tool lokal → hasil
+     Putaran 2: kirim functionResponse → Gemini susun jawaban natural */
+  async function runGeminiConversation(userText) {
+    var contents = [];
+    chatHistory.slice(-8).forEach(function(m) {
+      contents.push({ role: m.role, parts: m.parts });
     });
-    messages.push({ role: 'user', content: userText });
+    contents.push({ role: 'user', parts: [{ text: userText }] });
 
     /* Putaran 1 */
-    var resp1 = await callProxy({
-      model: AI_MODEL,
-      max_tokens: AI_MAX_TOKENS,
-      system: AI_SYSTEM_PROMPT,
-      tools: YAI_TOOLS,
-      messages: messages
-    });
+    var resp1  = await callProxy(buildGeminiBody(contents));
+    var parts1 = firstCandidateParts(resp1);
+    var calls  = extractFunctionCalls(parts1);
 
-    if (resp1.stop_reason !== 'tool_use') {
-      var t = (resp1.content || []).find(function(b) { return b.type === 'text'; });
-      return t ? t.text : '(Tidak ada respons)';
+    /* Tidak ada function call → langsung jawab teks */
+    if (calls.length === 0) {
+      var direct = extractText(parts1);
+      return direct || '(Tidak ada respons)';
     }
 
-    /* Tool dipanggil — tampilkan indikator */
-    var toolUseBlocks = (resp1.content || []).filter(function(b) { return b.type === 'tool_use'; });
+    /* Ada function call — jalankan semua tool lokal */
     removeTyping();
-
-    var toolResults = [];
-    for (var i = 0; i < toolUseBlocks.length; i++) {
-      var block = toolUseBlocks[i];
-      showToolIndicator(block.name);
-      /* Sedikit delay agar indikator sempat terlihat */
+    var funcResponseParts = [];
+    for (var i = 0; i < calls.length; i++) {
+      var call = calls[i];
+      showToolIndicator(call.name);
       await new Promise(function(res) { setTimeout(res, 300); });
-      var result = executeTool(block.name, block.input);
-      toolResults.push({
-        type: 'tool_result',
-        tool_use_id: block.id,
-        content: JSON.stringify(result)
+      var result = executeTool(call.name, call.args || {});
+      funcResponseParts.push({
+        functionResponse: {
+          name: call.name,
+          response: { result: result }
+        }
       });
     }
-
     removeToolIndicator();
     showTyping();
 
-    /* Putaran 2 */
-    var messages2 = messages.concat([
-      { role: 'assistant', content: resp1.content },
-      { role: 'user',      content: toolResults }
+    /* Putaran 2: sertakan giliran model (functionCall) + hasil (functionResponse) */
+    var contents2 = contents.concat([
+      { role: 'model', parts: parts1 },
+      { role: 'user',  parts: funcResponseParts }
     ]);
-    var resp2 = await callProxy({
-      model: AI_MODEL,
-      max_tokens: AI_MAX_TOKENS,
-      system: AI_SYSTEM_PROMPT,
-      tools: YAI_TOOLS,
-      messages: messages2
-    });
 
-    var finalText = (resp2.content || []).find(function(b) { return b.type === 'text'; });
-    return finalText ? finalText.text : '(Tidak ada respons dari AI)';
+    var resp2  = await callProxy(buildGeminiBody(contents2));
+    var parts2 = firstCandidateParts(resp2);
+    var finalText = extractText(parts2);
+    return finalText || '(Tidak ada respons dari AI)';
   }
 
   sendBtn.addEventListener('click', function() { sendMessage(input.value); });
