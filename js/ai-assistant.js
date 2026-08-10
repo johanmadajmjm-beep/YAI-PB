@@ -184,6 +184,223 @@ var YAI_FUNCTION_DECLARATIONS = [
       },
       required: ['nama']
     }
+  },
+
+  /* ══════════ PJUM (ANGGARAN) — RANKING & RINCIAN ══════════ */
+  {
+    name: 'getAnggaranByProgram',
+    description: 'Ranking realisasi anggaran PJUM per PROGRAM/proyek. ' +
+      'Gunakan saat user bertanya "program mana yang paling banyak/besar anggarannya", ' +
+      '"perbandingan biaya antar program", "program termahal". ' +
+      'Mengembalikan daftar program terurut dari anggaran terbesar.',
+    parameters: {
+      type: 'object',
+      properties: {
+        bulan: { type: 'integer', description: 'Filter bulan 1-12. Kosongkan = semua.' },
+        tahun: { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' },
+        top_n: { type: 'integer', description: 'Ambil N teratas. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getAnggaranByKegiatan',
+    description: 'Ranking realisasi anggaran PJUM per KEGIATAN. ' +
+      'Gunakan saat user bertanya "kegiatan apa yang paling mahal/banyak biayanya", ' +
+      '"kegiatan dengan anggaran terbesar".',
+    parameters: {
+      type: 'object',
+      properties: {
+        staf:  { type: 'string',  description: 'Filter nama staf. Kosongkan = semua.' },
+        bulan: { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun: { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' },
+        top_n: { type: 'integer', description: 'Ambil N teratas. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getAnggaranByKode',
+    description: 'Realisasi anggaran PJUM per KODE RAB. ' +
+      'Gunakan untuk pelaporan berbasis kode anggaran: "realisasi kode X", ' +
+      '"rincian per kode RAB", "kode mana yang terbesar".',
+    parameters: {
+      type: 'object',
+      properties: {
+        kode:  { type: 'string',  description: 'Filter kode tertentu (sebagian boleh). Kosongkan = semua kode.' },
+        bulan: { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun: { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' },
+        top_n: { type: 'integer', description: 'Ambil N teratas. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getAnggaranTrend',
+    description: 'Bandingkan realisasi anggaran PJUM antara dua periode (bulan/tahun). ' +
+      'Gunakan saat user minta tren belanja: "belanja naik atau turun?", ' +
+      '"bandingkan anggaran bulan ini vs bulan lalu".',
+    parameters: {
+      type: 'object',
+      properties: {
+        bulan_awal:  { type: 'integer' },
+        tahun_awal:  { type: 'integer' },
+        bulan_akhir: { type: 'integer' },
+        tahun_akhir: { type: 'integer' },
+        proyek:      { type: 'string', description: 'Filter program. Kosongkan = semua.' }
+      },
+      required: ['bulan_awal', 'tahun_awal', 'bulan_akhir', 'tahun_akhir']
+    }
+  },
+
+  /* ══════════ BENEF — FIELD YANG BELUM DIMANFAATKAN ══════════ */
+  {
+    name: 'getBenefByDisabilitas',
+    description: 'Hitung benef unik dikelompokkan per JENIS DISABILITAS. ' +
+      'Gunakan saat user bertanya tentang sebaran/jenis disabilitas penerima manfaat: ' +
+      '"berapa benef tunanetra", "disabilitas apa yang terbanyak".',
+    parameters: {
+      type: 'object',
+      properties: {
+        disabilitas: { type: 'string',  description: 'Filter jenis disabilitas tertentu (sebagian boleh). Kosongkan = tampilkan semua jenis.' },
+        bulan:       { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun:       { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getBenefByUsia',
+    description: 'Hitung benef unik dikelompokkan per KATEGORI USIA/kelompok umur. ' +
+      'Gunakan untuk pertanyaan demografi umur: "berapa anak-anak", ' +
+      '"sebaran kelompok usia", "benef dewasa berapa".',
+    parameters: {
+      type: 'object',
+      properties: {
+        bulan: { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun: { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getBenefByInstansi',
+    description: 'Hitung benef unik dikelompokkan per INSTANSI/LEMBAGA. ' +
+      'Gunakan saat user bertanya tentang instansi asal benef: ' +
+      '"instansi mana yang terbanyak", "benef dari lembaga X".',
+    parameters: {
+      type: 'object',
+      properties: {
+        instansi: { type: 'string',  description: 'Filter instansi tertentu (sebagian boleh). Kosongkan = semua.' },
+        top_n:    { type: 'integer', description: 'Ambil N teratas. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getBenefByLembagaMitra',
+    description: 'Hitung benef unik dikelompokkan per LEMBAGA MITRA. ' +
+      'Gunakan saat user bertanya kontribusi mitra: "mitra mana yang menjangkau paling banyak benef".',
+    parameters: {
+      type: 'object',
+      properties: {
+        top_n: { type: 'integer', description: 'Ambil N teratas. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getBenefByParoki',
+    description: 'Hitung benef unik dikelompokkan per PAROKI. ' +
+      'Gunakan saat user bertanya sebaran benef antar paroki: "paroki mana terbanyak".',
+    parameters: {
+      type: 'object',
+      properties: {
+        top_n: { type: 'integer', description: 'Ambil N teratas. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getBenefByBenefit',
+    description: 'Hitung benef unik dikelompokkan per JENIS BENEFIT yang diperoleh. ' +
+      'Gunakan saat user bertanya jenis manfaat/bantuan: "benefit apa yang paling banyak diberikan".',
+    parameters: {
+      type: 'object',
+      properties: {
+        top_n: { type: 'integer', description: 'Ambil N teratas. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  /* ══════════ GABUNGAN / SILANG ══════════ */
+  {
+    name: 'getBenefByProgram',
+    description: 'Ranking jumlah benef unik per PROGRAM/proyek. ' +
+      'Gunakan saat user bertanya "program mana yang menjangkau benef terbanyak", ' +
+      '"perbandingan jumlah penerima manfaat antar program".',
+    parameters: {
+      type: 'object',
+      properties: {
+        bulan: { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun: { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' },
+        top_n: { type: 'integer', description: 'Ambil N teratas. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getStafPerformance',
+    description: 'Ringkasan kinerja per STAF: jumlah benef unik yang didampingi DAN anggaran yang dipakai. ' +
+      'Gunakan untuk pertanyaan MEL/evaluasi staf: "kinerja staf", ' +
+      '"staf mana yang paling produktif", "bandingkan pencapaian antar staf".',
+    parameters: {
+      type: 'object',
+      properties: {
+        bulan: { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun: { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' },
+        top_n: { type: 'integer', description: 'Ambil N teratas berdasar jumlah benef. Kosongkan = semua.' }
+      }
+    }
+  },
+
+  {
+    name: 'getBenefByGenderWilayah',
+    description: 'Tabel silang jumlah benef unik per WILAYAH dipecah menurut GENDER (L/P). ' +
+      'Gunakan saat user minta disagregasi gender per desa/kecamatan: ' +
+      '"komposisi laki-laki dan perempuan tiap kecamatan".',
+    parameters: {
+      type: 'object',
+      properties: {
+        group_by: { type: 'string', enum: ['desa', 'kecamatan'], description: 'Level pengelompokan wilayah.' },
+        bulan:    { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun:    { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' },
+        top_n:    { type: 'integer', description: 'Ambil N wilayah teratas. Kosongkan = semua.' }
+      },
+      required: ['group_by']
+    }
+  },
+
+  /* ══════════ META / UTILITAS ══════════ */
+  {
+    name: 'getListProgram',
+    description: 'Ambil daftar semua nama PROGRAM/proyek yang ada dalam sistem (dari data Benef & PJUM). ' +
+      'Gunakan saat user bertanya "program apa saja yang ada?", atau saat nama program perlu dikonfirmasi.',
+    parameters: { type: 'object', properties: {} }
+  },
+
+  {
+    name: 'getRingkasanUmum',
+    description: 'Ringkasan menyeluruh dashboard dalam satu panggilan: total benef unik, komposisi gender, ' +
+      'total realisasi anggaran, jumlah program, jumlah staf, jumlah desa. ' +
+      'Gunakan untuk pertanyaan pembuka/umum: "ringkas kondisi program", "gambaran umum", "overview".',
+    parameters: {
+      type: 'object',
+      properties: {
+        bulan: { type: 'integer', description: 'Filter bulan. Kosongkan = semua.' },
+        tahun: { type: 'integer', description: 'Filter tahun. Kosongkan = semua.' }
+      }
+    }
   }
 ];
 
@@ -469,6 +686,360 @@ var TOOL_EXECUTORS = {
       nama_query: p.nama,
       jumlah_orang_ditemukan: profil.length,
       profil: profil.slice(0, 5)
+    };
+  },
+
+  /* ══════════ PJUM (ANGGARAN) — RANKING & RINCIAN ══════════ */
+
+  /* Helper internal: ranking PJUM per suatu field, dengan filter periode/staf */
+  getAnggaranByProgram: function(p) {
+    var P = window.P;
+    var rows = window.rawPjum.filter(function(r) {
+      return matchPeriod(r, P.tgl, p.bulan, p.tahun);
+    });
+    var byProg = {};
+    rows.forEach(function(r) {
+      var prog = String(r[P.proyek] || '—').trim() || '—';
+      if (!byProg[prog]) byProg[prog] = { total: 0, trx: 0 };
+      byProg[prog].total += (parseFloat(r[P.jumlah]) || 0);
+      byProg[prog].trx++;
+    });
+    var sorted = Object.entries(byProg).sort(function(a, b) { return b[1].total - a[1].total; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    var grandTotal = rows.reduce(function(s, r) { return s + (parseFloat(r[P.jumlah]) || 0); }, 0);
+    return {
+      total_program: Object.keys(byProg).length,
+      total_realisasi: rp(grandTotal),
+      data: sorted.map(function(e) {
+        return {
+          program: e[0],
+          total_anggaran: rp(e[1].total),
+          jumlah_transaksi: e[1].trx,
+          persen: grandTotal > 0 ? (e[1].total / grandTotal * 100).toFixed(1) + '%' : '0%'
+        };
+      }),
+      parameter: p
+    };
+  },
+
+  getAnggaranByKegiatan: function(p) {
+    var P = window.P;
+    var rows = window.rawPjum.filter(function(r) {
+      return matchStr(r[P.staf], p.staf)
+          && matchPeriod(r, P.tgl, p.bulan, p.tahun);
+    });
+    var byKeg = {};
+    rows.forEach(function(r) {
+      var keg = String(r[P.kegiatan] || '—').trim() || '—';
+      if (!byKeg[keg]) byKeg[keg] = { total: 0, trx: 0 };
+      byKeg[keg].total += (parseFloat(r[P.jumlah]) || 0);
+      byKeg[keg].trx++;
+    });
+    var sorted = Object.entries(byKeg).sort(function(a, b) { return b[1].total - a[1].total; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    return {
+      total_kegiatan: Object.keys(byKeg).length,
+      data: sorted.map(function(e) {
+        return { kegiatan: e[0], total_anggaran: rp(e[1].total), jumlah_transaksi: e[1].trx };
+      }),
+      parameter: p
+    };
+  },
+
+  getAnggaranByKode: function(p) {
+    var P = window.P;
+    var rows = window.rawPjum.filter(function(r) {
+      return matchStr(r[P.kode], p.kode)
+          && matchPeriod(r, P.tgl, p.bulan, p.tahun);
+    });
+    var byKode = {};
+    rows.forEach(function(r) {
+      var kode = String(r[P.kode] || '—').trim() || '—';
+      if (!byKode[kode]) byKode[kode] = { total: 0, trx: 0, kegiatan: {} };
+      byKode[kode].total += (parseFloat(r[P.jumlah]) || 0);
+      byKode[kode].trx++;
+      var keg = String(r[P.kegiatan] || '').trim();
+      if (keg) byKode[kode].kegiatan[keg] = true;
+    });
+    var sorted = Object.entries(byKode).sort(function(a, b) { return b[1].total - a[1].total; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    return {
+      total_kode: Object.keys(byKode).length,
+      data: sorted.map(function(e) {
+        return {
+          kode: e[0],
+          total_anggaran: rp(e[1].total),
+          jumlah_transaksi: e[1].trx,
+          contoh_kegiatan: Object.keys(e[1].kegiatan).slice(0, 3)
+        };
+      }),
+      parameter: p
+    };
+  },
+
+  getAnggaranTrend: function(p) {
+    var P = window.P;
+    function totalPeriode(bln, thn) {
+      var rows = window.rawPjum.filter(function(r) {
+        return matchStr(r[P.proyek], p.proyek)
+            && matchPeriod(r, P.tgl, bln, thn);
+      });
+      var total = rows.reduce(function(s, r) { return s + (parseFloat(r[P.jumlah]) || 0); }, 0);
+      return { total: total, trx: rows.length };
+    }
+    var awal  = totalPeriode(p.bulan_awal,  p.tahun_awal);
+    var akhir = totalPeriode(p.bulan_akhir, p.tahun_akhir);
+    var selisih = akhir.total - awal.total;
+    var persen  = awal.total > 0 ? ((selisih / awal.total) * 100).toFixed(1) + '%' : 'N/A';
+    return {
+      periode_awal:  { label: p.tahun_awal  + '-' + String(p.bulan_awal).padStart(2,'0'),  total_anggaran: rp(awal.total),  transaksi: awal.trx },
+      periode_akhir: { label: p.tahun_akhir + '-' + String(p.bulan_akhir).padStart(2,'0'), total_anggaran: rp(akhir.total), transaksi: akhir.trx },
+      selisih: rp(selisih),
+      selisih_angka: selisih,
+      persentase_perubahan: persen,
+      arah: selisih > 0 ? 'naik' : selisih < 0 ? 'turun' : 'sama',
+      parameter: p
+    };
+  },
+
+  /* ══════════ BENEF — FIELD YANG BELUM DIMANFAATKAN ══════════ */
+
+  getBenefByDisabilitas: function(p) {
+    var B = window.B;
+    var filtered = window.rawBenef.filter(function(r) {
+      return matchStr(r[B.disab], p.disabilitas)
+          && matchPeriod(r, B.tgl, p.bulan, p.tahun);
+    });
+    var grouped = window.groupCountUniq(filtered, function(r) {
+      return String(r[B.disab] || '').trim() || 'Tidak Diisi';
+    });
+    var sorted = Object.entries(grouped).sort(function(a, b) { return b[1] - a[1]; });
+    return {
+      total_jenis: sorted.length,
+      total_benef_unik: window.countUniqBenef(filtered),
+      data: sorted.map(function(e) { return { disabilitas: e[0], benef_unik: e[1] }; }),
+      parameter: p
+    };
+  },
+
+  getBenefByUsia: function(p) {
+    var B = window.B;
+    var filtered = window.rawBenef.filter(function(r) {
+      return matchPeriod(r, B.tgl, p.bulan, p.tahun);
+    });
+    var grouped = window.groupCountUniq(filtered, function(r) {
+      return String(r[B.katUsia] || r[B.usia] || '').trim() || 'Tidak Diisi';
+    });
+    var sorted = Object.entries(grouped).sort(function(a, b) { return b[1] - a[1]; });
+    return {
+      total_kelompok: sorted.length,
+      total_benef_unik: window.countUniqBenef(filtered),
+      data: sorted.map(function(e) { return { kelompok_usia: e[0], benef_unik: e[1] }; }),
+      parameter: p
+    };
+  },
+
+  getBenefByInstansi: function(p) {
+    var B = window.B;
+    var filtered = window.rawBenef.filter(function(r) {
+      return matchStr(r[B.instansi], p.instansi);
+    });
+    var grouped = window.groupCountUniq(filtered, function(r) {
+      return String(r[B.instansi] || '').trim() || 'Tidak Diisi';
+    });
+    var sorted = Object.entries(grouped)
+      .filter(function(e) { return e[0] !== 'Tidak Diisi'; })
+      .sort(function(a, b) { return b[1] - a[1]; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    return {
+      total_instansi: sorted.length,
+      data: sorted.map(function(e) { return { instansi: e[0], benef_unik: e[1] }; }),
+      parameter: p
+    };
+  },
+
+  getBenefByLembagaMitra: function(p) {
+    var B = window.B;
+    var grouped = window.groupCountUniq(window.rawBenef, function(r) {
+      return String(r[B.lembaga] || '').trim() || 'Tidak Diisi';
+    });
+    var sorted = Object.entries(grouped)
+      .filter(function(e) { return e[0] !== 'Tidak Diisi'; })
+      .sort(function(a, b) { return b[1] - a[1]; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    return {
+      total_lembaga: sorted.length,
+      data: sorted.map(function(e) { return { lembaga_mitra: e[0], benef_unik: e[1] }; }),
+      parameter: p
+    };
+  },
+
+  getBenefByParoki: function(p) {
+    var B = window.B;
+    var grouped = window.groupCountUniq(window.rawBenef, function(r) {
+      return String(r[B.paroki] || '').trim() || 'Tidak Diisi';
+    });
+    var sorted = Object.entries(grouped)
+      .filter(function(e) { return e[0] !== 'Tidak Diisi'; })
+      .sort(function(a, b) { return b[1] - a[1]; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    return {
+      total_paroki: sorted.length,
+      data: sorted.map(function(e) { return { paroki: e[0], benef_unik: e[1] }; }),
+      parameter: p
+    };
+  },
+
+  getBenefByBenefit: function(p) {
+    var B = window.B;
+    var grouped = window.groupCountUniq(window.rawBenef, function(r) {
+      return String(r[B.benefit] || '').trim() || 'Tidak Diisi';
+    });
+    var sorted = Object.entries(grouped)
+      .filter(function(e) { return e[0] !== 'Tidak Diisi'; })
+      .sort(function(a, b) { return b[1] - a[1]; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    return {
+      total_jenis_benefit: sorted.length,
+      data: sorted.map(function(e) { return { benefit: e[0], benef_unik: e[1] }; }),
+      parameter: p
+    };
+  },
+
+  /* ══════════ GABUNGAN / SILANG ══════════ */
+
+  getBenefByProgram: function(p) {
+    var B = window.B;
+    var filtered = window.rawBenef.filter(function(r) {
+      return matchPeriod(r, B.tgl, p.bulan, p.tahun);
+    });
+    var grouped = window.groupCountUniq(filtered, function(r) {
+      return String(r[B.proyek] || '—').trim() || '—';
+    });
+    var sorted = Object.entries(grouped).sort(function(a, b) { return b[1] - a[1]; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    return {
+      total_program: sorted.length,
+      total_benef_unik: window.countUniqBenef(filtered),
+      data: sorted.map(function(e) { return { program: e[0], benef_unik: e[1] }; }),
+      parameter: p
+    };
+  },
+
+  getStafPerformance: function(p) {
+    var B = window.B, P = window.P;
+    /* Benef unik per staf */
+    var benefRows = window.rawBenef.filter(function(r) {
+      return matchPeriod(r, B.tgl, p.bulan, p.tahun);
+    });
+    var benefPerStaf = window.groupCountUniq(benefRows, function(r) {
+      return String(r[B.staf] || '—').trim() || '—';
+    });
+    /* Anggaran per staf */
+    var pjumRows = window.rawPjum.filter(function(r) {
+      return matchPeriod(r, P.tgl, p.bulan, p.tahun);
+    });
+    var anggaranPerStaf = {};
+    pjumRows.forEach(function(r) {
+      var s = String(r[P.staf] || '—').trim() || '—';
+      anggaranPerStaf[s] = (anggaranPerStaf[s] || 0) + (parseFloat(r[P.jumlah]) || 0);
+    });
+    /* Gabung semua nama staf */
+    var semuaStaf = {};
+    Object.keys(benefPerStaf).forEach(function(s) { semuaStaf[s] = true; });
+    Object.keys(anggaranPerStaf).forEach(function(s) { semuaStaf[s] = true; });
+    var gabung = Object.keys(semuaStaf).map(function(s) {
+      return {
+        staf: s,
+        benef_unik: benefPerStaf[s] || 0,
+        total_anggaran: rp(anggaranPerStaf[s] || 0),
+        total_anggaran_angka: anggaranPerStaf[s] || 0
+      };
+    }).sort(function(a, b) { return b.benef_unik - a.benef_unik; });
+    if (p.top_n) gabung = gabung.slice(0, p.top_n);
+    return {
+      total_staf: Object.keys(semuaStaf).length,
+      data: gabung,
+      parameter: p
+    };
+  },
+
+  getBenefByGenderWilayah: function(p) {
+    var B = window.B;
+    var filtered = window.rawBenef.filter(function(r) {
+      return matchPeriod(r, B.tgl, p.bulan, p.tahun);
+    });
+    var keyFn = p.group_by === 'desa'
+      ? function(r) { return String(r[B.desa] || '').trim(); }
+      : function(r) { return String(r[B.kec]  || '').trim(); };
+    /* total unik per wilayah untuk pengurutan */
+    var totalPerWil = window.groupCountUniq(filtered, keyFn);
+    var lakiRows = filtered.filter(function(r) { return r[B.gender] === 'L'; });
+    var perempuanRows = filtered.filter(function(r) { return r[B.gender] === 'P'; });
+    var lakiPerWil = window.groupCountUniq(lakiRows, keyFn);
+    var perempuanPerWil = window.groupCountUniq(perempuanRows, keyFn);
+    var sorted = Object.entries(totalPerWil)
+      .filter(function(e) { return e[0] && e[0] !== '—'; })
+      .sort(function(a, b) { return b[1] - a[1]; });
+    if (p.top_n) sorted = sorted.slice(0, p.top_n);
+    return {
+      group_by: p.group_by,
+      total_wilayah: sorted.length,
+      data: sorted.map(function(e) {
+        return {
+          wilayah: e[0],
+          total: e[1],
+          laki_laki: lakiPerWil[e[0]] || 0,
+          perempuan: perempuanPerWil[e[0]] || 0
+        };
+      }),
+      parameter: p
+    };
+  },
+
+  /* ══════════ META / UTILITAS ══════════ */
+
+  getListProgram: function() {
+    var B = window.B, P = window.P;
+    var dariBenef = window.uniqArr(window.rawBenef.map(function(r) { return String(r[B.proyek] || '').trim(); }));
+    var dariPjum  = window.uniqArr(window.rawPjum.map(function(r)  { return String(r[P.proyek] || '').trim(); }));
+    var set = {};
+    dariBenef.concat(dariPjum).forEach(function(s) { if (s) set[s] = true; });
+    var semua = Object.keys(set).sort();
+    return {
+      total: semua.length,
+      program: semua,
+      dari_benef: dariBenef.filter(Boolean),
+      dari_pjum: dariPjum.filter(Boolean)
+    };
+  },
+
+  getRingkasanUmum: function(p) {
+    var B = window.B, P = window.P;
+    var benefRows = window.rawBenef.filter(function(r) {
+      return matchPeriod(r, B.tgl, p.bulan, p.tahun);
+    });
+    var pjumRows = window.rawPjum.filter(function(r) {
+      return matchPeriod(r, P.tgl, p.bulan, p.tahun);
+    });
+    var totalAnggaran = pjumRows.reduce(function(s, r) { return s + (parseFloat(r[P.jumlah]) || 0); }, 0);
+    var desaSet = {}, progSet = {}, stafSet = {};
+    benefRows.forEach(function(r) {
+      var d = String(r[B.desa] || '').trim(); if (d) desaSet[d] = true;
+      var pr = String(r[B.proyek] || '').trim(); if (pr) progSet[pr] = true;
+      var st = String(r[B.staf] || '').trim(); if (st) stafSet[st] = true;
+    });
+    return {
+      periode: { bulan: p.bulan || 'semua', tahun: p.tahun || 'semua' },
+      total_benef_unik: window.countUniqBenef(benefRows),
+      laki_laki: window.countUniqByGender(benefRows, 'L'),
+      perempuan: window.countUniqByGender(benefRows, 'P'),
+      total_realisasi_anggaran: rp(totalAnggaran),
+      jumlah_program: Object.keys(progSet).length,
+      jumlah_staf_aktif: Object.keys(stafSet).length,
+      jumlah_desa: Object.keys(desaSet).length,
+      jumlah_transaksi_pjum: pjumRows.length,
+      parameter: p
     };
   }
 
@@ -780,7 +1351,22 @@ function initAIAssistant() {
       getAnggaranByKategori:'Merinci komponen biaya…',
       checkKelengkapanData: 'Memeriksa kelengkapan data…',
       getListStaf:          'Mengambil daftar staf…',
-      getBenefProfile:      'Mencari profil benef…'
+      getBenefProfile:      'Mencari profil benef…',
+      getAnggaranByProgram: 'Menghitung anggaran per program…',
+      getAnggaranByKegiatan:'Menghitung anggaran per kegiatan…',
+      getAnggaranByKode:    'Merinci anggaran per kode RAB…',
+      getAnggaranTrend:     'Membandingkan tren anggaran…',
+      getBenefByDisabilitas:'Menganalisis jenis disabilitas…',
+      getBenefByUsia:       'Menganalisis kelompok usia…',
+      getBenefByInstansi:   'Menganalisis per instansi…',
+      getBenefByLembagaMitra:'Menganalisis lembaga mitra…',
+      getBenefByParoki:     'Menganalisis per paroki…',
+      getBenefByBenefit:    'Menganalisis jenis benefit…',
+      getBenefByProgram:    'Menghitung benef per program…',
+      getStafPerformance:   'Merangkum kinerja staf…',
+      getBenefByGenderWilayah:'Menyilangkan gender & wilayah…',
+      getListProgram:       'Mengambil daftar program…',
+      getRingkasanUmum:     'Menyusun ringkasan umum…'
     }[toolName] || 'Mengambil data…';
     div.innerHTML = '<div class="ai-tool-dot"></div>' + label;
     msgArea.appendChild(div);
@@ -867,55 +1453,66 @@ function initAIAssistant() {
   }
 
   /* ── Inti: percakapan Gemini dengan function calling + UI feedback ──
-     Putaran 1: Gemini pilih functionCall (atau jawab langsung)
-     SISTEM  : jalankan tool lokal → hasil
-     Putaran 2: kirim functionResponse → Gemini susun jawaban natural */
+     LOOP multi-ronde (bukan 2 putaran kaku):
+     • Gemini boleh memanggil function berkali-kali secara bergantian
+       (mis. cek ranking → cek detail → baru jawab).
+     • Tiap ronde: jalankan semua functionCall lokal, kirim hasilnya balik,
+       lalu tanya Gemini lagi. Berhenti saat Gemini memberi TEKS (bukan call),
+       atau saat mencapai batas aman MAX_RONDE.
+     Ini memperbaiki "Tidak ada respons dari AI" pada pertanyaan yang butuh
+     lebih dari satu panggilan function. */
   async function runGeminiConversation(userText) {
+    var MAX_RONDE = 5;
+
     var contents = [];
     chatHistory.slice(-8).forEach(function(m) {
       contents.push({ role: m.role, parts: m.parts });
     });
     contents.push({ role: 'user', parts: [{ text: userText }] });
 
-    /* Putaran 1 */
-    var resp1  = await callProxy(buildGeminiBody(contents));
-    var parts1 = firstCandidateParts(resp1);
-    var calls  = extractFunctionCalls(parts1);
+    for (var ronde = 0; ronde < MAX_RONDE; ronde++) {
+      var resp  = await callProxy(buildGeminiBody(contents));
+      var parts = firstCandidateParts(resp);
+      var calls = extractFunctionCalls(parts);
 
-    /* Tidak ada function call → langsung jawab teks */
-    if (calls.length === 0) {
-      var direct = extractText(parts1);
-      return direct || '(Tidak ada respons)';
+      /* Tidak ada function call → Gemini sudah siap menjawab teks */
+      if (calls.length === 0) {
+        var teks = extractText(parts);
+        return teks || '(Tidak ada respons)';
+      }
+
+      /* Ada function call — jalankan semua di ronde ini */
+      removeTyping();
+      var funcResponseParts = [];
+      for (var i = 0; i < calls.length; i++) {
+        var call = calls[i];
+        showToolIndicator(call.name);
+        await new Promise(function(res) { setTimeout(res, 250); });
+        var result = executeTool(call.name, call.args || {});
+        funcResponseParts.push({
+          functionResponse: {
+            name: call.name,
+            response: { result: result }
+          }
+        });
+      }
+      removeToolIndicator();
+      showTyping();
+
+      /* Sisipkan giliran model (functionCall) + hasil (functionResponse),
+         lalu lanjut ke ronde berikutnya. */
+      contents.push({ role: 'model', parts: parts });
+      contents.push({ role: 'user',  parts: funcResponseParts });
     }
 
-    /* Ada function call — jalankan semua tool lokal */
-    removeTyping();
-    var funcResponseParts = [];
-    for (var i = 0; i < calls.length; i++) {
-      var call = calls[i];
-      showToolIndicator(call.name);
-      await new Promise(function(res) { setTimeout(res, 300); });
-      var result = executeTool(call.name, call.args || {});
-      funcResponseParts.push({
-        functionResponse: {
-          name: call.name,
-          response: { result: result }
-        }
-      });
-    }
-    removeToolIndicator();
-    showTyping();
-
-    /* Putaran 2: sertakan giliran model (functionCall) + hasil (functionResponse) */
-    var contents2 = contents.concat([
-      { role: 'model', parts: parts1 },
-      { role: 'user',  parts: funcResponseParts }
-    ]);
-
-    var resp2  = await callProxy(buildGeminiBody(contents2));
-    var parts2 = firstCandidateParts(resp2);
-    var finalText = extractText(parts2);
-    return finalText || '(Tidak ada respons dari AI)';
+    /* Batas ronde tercapai — minta Gemini menyimpulkan dari data yang sudah ada,
+       tanpa tool, agar tetap ada jawaban (bukan pesan kosong). */
+    var bodyFinal = buildGeminiBody(contents);
+    delete bodyFinal.tools;
+    delete bodyFinal.toolConfig;
+    var respAkhir  = await callProxy(bodyFinal);
+    var teksAkhir  = extractText(firstCandidateParts(respAkhir));
+    return teksAkhir || '(Maaf, pertanyaan ini terlalu kompleks untuk dijawab sekarang. Coba pecah menjadi pertanyaan yang lebih spesifik.)';
   }
 
   sendBtn.addEventListener('click', function() { sendMessage(input.value); });
