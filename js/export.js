@@ -279,8 +279,8 @@ window.exportExcelLaporan = function(benefRows, pjumRows) {
   if (!window.XLSX) { alert('Library SheetJS belum dimuat. Refresh halaman.'); return; }
   var B=window.B, P=window.P;
   var wb = XLSX.utils.book_new();
-  var bHead=['Nama','Gender','Kat.Usia','Kategori','Disabilitas','Desa','Kecamatan','Kabupaten','Program','Kegiatan','Benefit','Staf','Tanggal','Kode'];
-  var bData=benefRows.map(function(r){return [r[B.nama],r[B.gender],r[B.katUsia]||r[B.usia],r[B.kategori],r[B.disab],r[B.desa],r[B.kec],r[B.kab],r[B.proyek],r[B.kegiatan],r[B.benefit],r[B.staf],r[B.tgl],r[B.kode]];});
+  var bHead=['Nama Benef','Jenis Kelamin','Usia','Kategori Usia','Disabiltas','Kategori Benef','Jika lainnya, sebutkan','Desa/Kelurahan','Kecamatan','Kabupaten','Paroki','Instansi/Lembaga','Jabatan','Alamat Instansi','Benefit yang Diperoleh','Jika benda, sebutkan','Kegiatan terkait Benef','Kode kegiatan (*lihat RAB)','Nomor HP Benef','Tanggal Kegiatan','Program Pendukung','Lembaga Mitra','Nama Staf'];
+  var bData=benefRows.map(function(r){return [r[B.nama],r[B.gender],r[B.usia],r[B.katUsia],r[B.disab],r[B.kategori],r[B.lainnya],r[B.desa],r[B.kec],r[B.kab],r[B.paroki],r[B.instansi],r[B.jabatan],'',r[B.benefit],r[B.jikaBenda],r[B.kegiatan],r[B.kode],r[B.noHp],r[B.tgl],r[B.proyek],r[B.lembaga],r[B.staf]];});
   var ws1=XLSX.utils.aoa_to_sheet([bHead].concat(bData));
   ws1['!cols']=bHead.map(function(){return{wch:16};});
   XLSX.utils.book_append_sheet(wb,ws1,'Beneficiary');
