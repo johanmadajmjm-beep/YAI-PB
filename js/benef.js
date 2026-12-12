@@ -524,3 +524,4 @@ window.exportBenefPDF = function() {
 
 /* Sort handler: kembali ke halaman 1 lalu render ulang */
 window._sortHandlers['benef'] = function(){ window.APP.benef.page = 0; renderBenefTable(); };
+
