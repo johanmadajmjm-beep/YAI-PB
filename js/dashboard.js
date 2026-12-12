@@ -8,7 +8,7 @@ console.log('[YAI] dashboard.js BUILD 2026-07-23-r3 dimuat');
 function renderDonutLegend(id, entries, total) {
   var el = document.getElementById(id); if (!el) return;
   el.innerHTML = entries.map(function(x, i) {
-    return '<div class="dl-item"><div class="dl-dot" style="background:'+PALETTE[i%PALETTE.length]+'"></div>' +
+    return '<div class="dl-item"><div class="dl-dot" style="background:'+(window.donutColor?donutColor(i,entries.length):PALETTE[i%PALETTE.length])+'"></div>' +
       '<div class="dl-name">'+x[0]+'</div><div class="dl-pct">'+(total?(x[1]/total*100).toFixed(1):0)+'%</div></div>';
   }).join('');
 }
