@@ -76,6 +76,14 @@ window.mkChart = function(id, type, labels, datasets, extra) {
       opts.scales.y.stacked = true;
     }
     if (extra.indexAxis) opts.indexAxis = extra.indexAxis;
+    /* Bar horizontal: tampilkan SEMUA label kategori (Chart.js default
+       melewati sebagian label saat ruang sempit, sehingga ada batang tanpa nama) */
+    if (extra.indexAxis === 'y') {
+      opts.scales.y.ticks = Object.assign({}, opts.scales.y.ticks, {
+        autoSkip: false,
+        font: { size: 10, family: 'Inter' }
+      });
+    }
   }
 
   /* Donut/pie */
