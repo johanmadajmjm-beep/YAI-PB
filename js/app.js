@@ -910,11 +910,11 @@ async function boot() {
   /* Semua retry gagal */
   var lo = document.getElementById('loading-overlay');
   if (lo) lo.innerHTML =
-    '<div style="text-align:center;color:#EF4444">' +
+    '<div style="text-align:center;color:var(--red-text)">' +
     '<div style="font-size:32px;margin-bottom:12px">⚠️</div>' +
     '<div style="font-size:15px;font-weight:700">Gagal memuat data</div>' +
-    '<div style="font-size:13px;color:#8A96B8;margin-top:8px">Cek koneksi atau GAS endpoint</div>' +
-    '<button onclick="location.reload()" style="margin-top:16px;padding:8px 20px;border-radius:8px;background:#F97316;color:#fff;border:none;cursor:pointer;font-size:13px;font-weight:700">Coba Lagi</button>' +
+    '<div style="font-size:13px;color:var(--text3);margin-top:8px">Cek koneksi atau GAS endpoint</div>' +
+    '<button onclick="location.reload()" style="margin-top:16px;padding:8px 20px;border-radius:8px;background:var(--btn-2);color:#fff;border:none;cursor:pointer;font-size:13px;font-weight:700">Coba Lagi</button>' +
     '</div>';
 }
 
@@ -1179,4 +1179,33 @@ window._sortHandlers['lap-staf'] = function(){ renderLaporanContent(); };
   window.addEventListener('resize', function() {
     if (window.innerWidth > 900) setOpen(false);
   });
+})();
+
+/* ── v5.2: Ganti tema terang/gelap ──────────────────────────────
+   Pilihan disimpan di localStorage ('yai-theme'). Atribut awal sudah
+   dipasang oleh skrip kecil di <head> index.html agar tidak berkedip. */
+(function() {
+  var KEY = 'yai-theme';
+  var btn = document.getElementById('btn-theme');
+  function current() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function apply(mode, save) {
+    if (mode === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    if (btn) {
+      btn.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', mode === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap');
+      btn.title = mode === 'dark' ? 'Tema terang' : 'Tema gelap';
+    }
+    if (save) { try { localStorage.setItem(KEY, mode); } catch (e) {} }
+    if (window.applyChartTheme) window.applyChartTheme(mode);
+  }
+  window.setTheme = apply;
+  apply(current(), false);
+  if (btn) {
+    var toggle = function() { apply(current() === 'dark' ? 'light' : 'dark', true); };
+    btn.addEventListener('click', toggle);
+    btn.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+  }
 })();
