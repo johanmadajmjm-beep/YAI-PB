@@ -462,3 +462,4 @@ window.exportPjumPDF = function() {
 
 /* Sort handler: kembali ke halaman 1 lalu render ulang */
 window._sortHandlers['pjum'] = function(){ window.APP.pjum.page = 0; renderPjumTable(); };
+
