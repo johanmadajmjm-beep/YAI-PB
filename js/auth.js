@@ -630,3 +630,4 @@ function attachLoginEvents() {
 
   setTimeout(function() { if (usrEl) usrEl.focus(); }, 150);
 }
+
