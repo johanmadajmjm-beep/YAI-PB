@@ -1552,3 +1552,4 @@ function initAIAssistant() {
     setTimeout(tryInit, 1000);
   }
 })();
+
