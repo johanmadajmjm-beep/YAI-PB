@@ -90,3 +90,4 @@
 
   Object.keys(CFG).forEach(function(id) { setup(id, CFG[id]); });
 })();
+
