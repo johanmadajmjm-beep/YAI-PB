@@ -235,27 +235,27 @@ function renderBenefCharts() {
   /* Kategori — unique per kategori */
   var byKat=topN(groupCountUniq(d,function(r){return r[B.kategori];}),10);
   mkBarH('bch-kategori',byKat.map(function(x){return x[0];}),byKat.map(function(x){return x[1];}),
-    byKat.map(function(_,i){return PALETTE[i%PALETTE.length];}),{label:'Benef Unik'});
+    '#F97316',{label:'Benef Unik'});
 
   /* Usia — unique per kategori usia */
   var byUsia=topN(groupCountUniq(d,function(r){return r[B.katUsia]||r[B.usia]||'—';}),8);
   mkBarH('bch-usia',byUsia.map(function(x){return x[0];}),byUsia.map(function(x){return x[1];}),
-    '#F59E0B',{label:'Benef Unik'});
+    '#F97316',{label:'Benef Unik'});
 
   /* Proyek — unique per program */
   var byProg=topN(groupCountUniq(d,function(r){return r[B.proyek];}),8);
   mkBarH('bch-proyek',byProg.map(function(x){return x[0];}),byProg.map(function(x){return x[1];}),
-    '#22C55E',{label:'Benef Unik'});
+    '#F97316',{label:'Benef Unik'});
 
   /* Desa — unique per desa */
   var byDesa=topN(groupCountUniq(d,function(r){return r[B.desa];}),10);
   mkBarH('bch-desa',byDesa.map(function(x){return x[0];}),byDesa.map(function(x){return x[1];}),
-    '#8B5CF6',{label:'Benef Unik'});
+    '#F97316',{label:'Benef Unik'});
 
   /* Staf — unique per staf */
   var byStaf=topN(groupCountUniq(d,function(r){return r[B.staf];}),10);
   mkBarH('bch-staf',byStaf.map(function(x){return x[0];}),byStaf.map(function(x){return x[1];}),
-    '#14B8A6',{label:'Benef Unik'});
+    '#F97316',{label:'Benef Unik'});
 
   /* Disabilitas — Ya vs Tidak (donut comparison) */
   var disabYa = 0, disabTidak = 0;
