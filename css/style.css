@@ -291,11 +291,11 @@ body {
 }
 .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border-2); }
 
-.sc-orange::before { background: linear-gradient(90deg, #FB8B3C, var(--orange)); }
-.sc-blue::before   { background: linear-gradient(90deg, #7FAEFA, var(--blue)); }
-.sc-green::before  { background: linear-gradient(90deg, #5DDE8C, var(--green)); }
-.sc-purple::before { background: linear-gradient(90deg, #AC8BF9, var(--purple)); }
-.sc-teal::before   { background: linear-gradient(90deg, #4CD4C4, var(--teal)); }
+/* v5.3 — Kartu KPI satu gaya: garis aksen oranye tipis, ikon seragam (tidak ramai) */
+.sc-orange::before, .sc-blue::before, .sc-green::before,
+.sc-purple::before, .sc-teal::before, .sc-yellow::before {
+  background: linear-gradient(90deg, #FB8B3C, var(--orange)); height: 2px;
+}
 
 .stat-icon-wrap {
   width: 38px; height: 38px; border-radius: 11px;
@@ -303,16 +303,10 @@ body {
   flex-shrink: 0;
 }
 .stat-icon-wrap svg { flex-shrink: 0; }
-.sc-orange .stat-icon-wrap svg { stroke: var(--orange); }
-.sc-blue   .stat-icon-wrap svg { stroke: var(--blue); }
-.sc-green  .stat-icon-wrap svg { stroke: var(--green); }
-.sc-purple .stat-icon-wrap svg { stroke: var(--purple); }
-.sc-teal   .stat-icon-wrap svg { stroke: var(--teal); }
-.sc-orange .stat-icon-wrap { background: var(--orange-lt); }
-.sc-blue   .stat-icon-wrap { background: var(--blue-lt); }
-.sc-green  .stat-icon-wrap { background: var(--green-lt); }
-.sc-purple .stat-icon-wrap { background: var(--purple-lt); }
-.sc-teal   .stat-icon-wrap { background: var(--teal-lt); }
+.sc-orange .stat-icon-wrap svg, .sc-blue .stat-icon-wrap svg, .sc-green .stat-icon-wrap svg,
+.sc-purple .stat-icon-wrap svg, .sc-teal .stat-icon-wrap svg, .sc-yellow .stat-icon-wrap svg { stroke: var(--orange-text); }
+.sc-orange .stat-icon-wrap, .sc-blue .stat-icon-wrap, .sc-green .stat-icon-wrap,
+.sc-purple .stat-icon-wrap, .sc-teal .stat-icon-wrap, .sc-yellow .stat-icon-wrap { background: var(--orange-lt); }
 
 .stat-body  { flex: 1; min-width: 0; }
 .stat-label { font-size: 10px; font-weight: 700; color: var(--text3); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -699,9 +693,6 @@ body {
 @media (max-width: 600px)  { .stat-grid.g6 { grid-template-columns: minmax(0, 1fr); } }
 .stat-grid.g6 .stat-value { font-size: 19px; }
 
-.sc-yellow::before { background: linear-gradient(90deg, #FBC55A, var(--yellow)); }
-.sc-yellow .stat-icon-wrap { background: var(--yellow-lt); }
-.sc-yellow .stat-icon-wrap svg { stroke: var(--yellow); }
 
 /* ── Layout Analitik: konten + rail ── */
 .analitik-layout {
