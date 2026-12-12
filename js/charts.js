@@ -4,10 +4,22 @@
 
 window.CHARTS = {};
 
+/* Palet seri (hanya untuk grafik garis multi-seri). Grafik batang memakai satu warna. */
 window.PALETTE = [
-  '#F97316','#4F8EF7','#22C55E','#8B5CF6','#14B8A6',
-  '#F59E0B','#EF4444','#EC4899','#06B6D4','#84CC16'
+  '#F97316','#4F8EF7','#22C55E','#8B5CF6','#14B8A6'
 ];
+
+/* Donut: satu hue oranye, dari tua ke muda mengikuti urutan besar-kecil irisan */
+window.donutColor = function(i, n) {
+  var a = [194, 65, 12], b = [254, 215, 170];
+  var t = n > 1 ? i / (n - 1) : 0;
+  return 'rgb(' + a.map(function(v, k) { return Math.round(v + (b[k] - v) * t); }).join(',') + ')';
+};
+window.donutColors = function(n) {
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(donutColor(i, n));
+  return out;
+};
 
 /* Warna chart per tema. Canvas tidak bisa membaca CSS variable,
    jadi nilainya dipegang di sini dan diselaraskan dengan css/style.css. */
@@ -206,7 +218,7 @@ window.mkLine = function(id, labels, data, color, opts) {
 window.mkDonut = function(id, labels, data, colors) {
   return mkChart(id, 'doughnut', labels, [{
     data: data,
-    backgroundColor: colors || PALETTE,
+    backgroundColor: colors || donutColors(data.length),
     borderWidth: 2,
     borderColor: themeColors().surface,
     borderRadius: 3,
