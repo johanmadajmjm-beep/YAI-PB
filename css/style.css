@@ -887,3 +887,46 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] .modal,
 html[data-theme="dark"] .notif-panel { box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+
+/* ── v5.4 — Tab & filter lipat (Beneficiary, PJUM) ── */
+.page.has-tabs { position: relative; }
+.page.has-tabs > .tab-off {
+  position: absolute; left: -9999px; top: 0; width: 100%;
+  height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
+}
+.page.has-tabs > .filter-bar { display: none; }
+.page.has-tabs.filters-open > .filter-bar { display: flex; }
+.tabs-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.tabs-list { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.tabs-list::-webkit-scrollbar { display: none; }
+.tab-btn {
+  border: none; background: none; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text3);
+  padding: 10px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--orange-text); border-bottom-color: var(--orange); }
+.tab-btn:focus-visible, .tab-tool:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 6px; }
+.tabs-tools { display: flex; gap: 6px; flex-shrink: 0; padding-bottom: 4px; }
+.tab-tool {
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--text2);
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 10px; transition: border-color .15s, background .15s, color .15s;
+}
+.tab-tool:hover, .tab-tool.on { border-color: var(--orange-mid); color: var(--orange-text); background: var(--orange-lt); }
+.tab-badge {
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; box-sizing: border-box;
+  background: var(--btn-2); color: #fff; font-size: 10px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.tab-badge[hidden] { display: none; }
+@media (max-width: 600px) {
+  .page.has-tabs.filters-open > .filter-bar { display: grid; }
+  .tab-tool span:not(.tab-badge) { font-size: 11.5px; }
+  .tab-btn { padding: 9px 11px; font-size: 12px; }
+}
