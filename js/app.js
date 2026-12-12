@@ -32,12 +32,12 @@ function navigate(page) {
     el.classList.toggle('active', el.id === 'page-' + page);
   });
   var titles = {
-    dashboard:   'Executive Dashboard',
+    dashboard:   'Beranda',
     beneficiary: 'Data Beneficiary',
     pjum:        'Data PJUM',
-    wilayah:     'Sebaran — Wilayah, Paroki & Instansi',
-    analitik:    'Analitik Mendalam',
-    laporan:     'Laporan & Export'
+    wilayah:     'Cakupan Wilayah',
+    analitik:    'Analisis Data',
+    laporan:     'Pusat Laporan'
   };
   var titleEl = document.getElementById('topbar-title');
   if (titleEl) titleEl.textContent = titles[page] || page;
