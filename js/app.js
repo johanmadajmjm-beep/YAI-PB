@@ -893,8 +893,8 @@ async function boot() {
         if (lo) lo.innerHTML =
           '<div style="text-align:center;color:var(--text2)">' +
           '<div style="font-size:28px;margin-bottom:12px">⏳</div>' +
-          '<div style="font-size:15px;font-weight:700;color:var(--text1)">Memuat data...</div>' +
-          '<div style="font-size:13px;color:var(--text2);margin-top:8px">Percobaan ' + (i+1) + ' dari ' + maxRetry + '</div>' +
+          '<div style="font-size:15px;font-weight:700;color:var(--text1)">Menyiapkan dashboard…</div>' +
+          '<div style="font-size:13px;color:var(--text2);margin-top:8px">Menghubungkan kembali (' + (i+1) + ' dari ' + maxRetry + ')</div>' +
           '</div>';
       }
       await fetchRawData();
@@ -913,7 +913,7 @@ async function boot() {
     '<div style="text-align:center;color:var(--red-text)">' +
     '<div style="font-size:32px;margin-bottom:12px">⚠️</div>' +
     '<div style="font-size:15px;font-weight:700">Gagal memuat data</div>' +
-    '<div style="font-size:13px;color:var(--text3);margin-top:8px">Cek koneksi atau GAS endpoint</div>' +
+    '<div style="font-size:13px;color:var(--text3);margin-top:8px">Periksa koneksi internet, lalu coba lagi.</div>' +
     '<button onclick="location.reload()" style="margin-top:16px;padding:8px 20px;border-radius:8px;background:var(--btn-2);color:#fff;border:none;cursor:pointer;font-size:13px;font-weight:700">Coba Lagi</button>' +
     '</div>';
 }
