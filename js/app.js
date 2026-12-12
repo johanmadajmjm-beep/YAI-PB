@@ -1151,3 +1151,32 @@ window.exportDetailPDF = function() {
 /* Sort handler tabel Laporan */
 window._sortHandlers['lap-prog'] = function(){ renderLaporanContent(); };
 window._sortHandlers['lap-staf'] = function(){ renderLaporanContent(); };
+
+/* ═══════════════════════════════════════════════
+   Menu mobile — buka/tutup sidebar di layar ≤ 900px
+═══════════════════════════════════════════════ */
+(function() {
+  var btn = document.getElementById('btn-menu');
+  var backdrop = document.getElementById('sidebar-backdrop');
+  if (!btn || !backdrop) return;
+
+  function setOpen(open) {
+    document.body.classList.toggle('nav-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function() {
+    setOpen(!document.body.classList.contains('nav-open'));
+  });
+  backdrop.addEventListener('click', function() { setOpen(false); });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') setOpen(false);
+  });
+  /* pilih halaman → tutup menu */
+  document.querySelectorAll('.nav-item').forEach(function(el) {
+    el.addEventListener('click', function() { setOpen(false); });
+  });
+  /* layar melebar kembali → pastikan state bersih */
+  window.addEventListener('resize', function() {
+    if (window.innerWidth > 900) setOpen(false);
+  });
+})();

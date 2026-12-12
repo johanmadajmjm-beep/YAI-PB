@@ -747,3 +747,62 @@ th.th-sort[data-dir="asc"]  { color: var(--orange-dk); }
 th.th-sort[data-dir="asc"]::after  { content: " ↑"; opacity: 1; }
 th.th-sort[data-dir="desc"] { color: var(--orange-dk); }
 th.th-sort[data-dir="desc"]::after { content: " ↓"; opacity: 1; }
+
+/* ══════════════════════════════════════════════════
+   v5.1 — Konsistensi UI mobile (2026-12-12)
+   Menu mobile, filter grid, topbar ringkas, tombol AI
+══════════════════════════════════════════════════ */
+.topbar-menu-btn {
+  display: none;
+  width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+  border: 1px solid var(--border); background: var(--card); color: var(--text2);
+  align-items: center; justify-content: center; cursor: pointer;
+  transition: all .18s;
+}
+.topbar-menu-btn:hover { border-color: var(--orange-mid); color: var(--orange); background: var(--orange-lt); }
+.sidebar-backdrop { display: none; }
+.topbar-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+@media (max-width: 900px) {
+  .topbar-menu-btn { display: inline-flex; }
+  .topbar { padding: 0 12px; }
+  .sidebar { width: 200px; transform: translateX(-100%); box-shadow: none; }
+  body.nav-open .sidebar { transform: translateX(0); box-shadow: 8px 0 32px rgba(18,23,43,.35); }
+  .sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 150;
+    background: rgba(18,23,43,.5); opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  body.nav-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
+  body.nav-open { overflow: hidden; }
+}
+
+@media (max-width: 600px) {
+  /* Topbar: tanggal & nama avatar disembunyikan, Refresh jadi ikon */
+  .topbar { gap: 8px; }
+  .topbar-date { display: none; }
+  .topbar-avatar .av-name { display: none; }
+  .topbar-avatar { padding: 3px; }
+  .refresh-btn { font-size: 0; gap: 0; padding: 0; width: 30px; height: 30px; justify-content: center; }
+  .refresh-btn svg { width: 14px; height: 14px; }
+  .topbar-right { gap: 6px; }
+
+  /* Filter: grid 2 kolom, semua kontrol selebar kolomnya */
+  .filter-bar {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px; align-items: stretch;
+  }
+  .filter-bar .fg { min-width: 0; }
+  .filter-bar .fg select, .filter-bar .fg input,
+  .fg.fg-wide select, .fg.fg-wide input,
+  .fg.fg-sm select, .fg.fg-sm input {
+    width: 100%; min-width: 0; max-width: none; box-sizing: border-box;
+  }
+  .filter-bar .fg.fg-wide { grid-column: 1 / -1; }
+  .filter-bar .filter-actions { grid-column: 1 / -1; width: 100%; margin-left: 0; }
+
+  /* Tombol chat AI tidak menutupi isi halaman */
+  #ai-fab { width: 44px !important; height: 44px !important; bottom: 14px !important; right: 14px !important; }
+  #ai-panel { right: 10px !important; bottom: 66px !important; }
+  .main { padding-bottom: 76px; }
+}
