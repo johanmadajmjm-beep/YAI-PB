@@ -283,9 +283,9 @@ function updateTopbarAvatar(session) {
       '#yai-logout-btn{background:none;border:none;cursor:pointer;' +
       'font-size:10px;color:var(--text2,#6b7280);padding:0 2px;' +
       'line-height:1;transition:color .15s;}' +
-      '#yai-logout-btn:hover{color:#ea580c;}' +
-      '.coord-role-badge{font-size:9px;background:#FFF7ED;color:#ea580c;' +
-      'border:1px solid #fed7aa;border-radius:20px;' +
+      '#yai-logout-btn:hover{color:var(--orange-text,#c2410c);}' +
+      '.coord-role-badge{font-size:9px;background:var(--orange-lt,#FFF7ED);color:var(--orange-text,#c2410c);' +
+      'border:1px solid var(--orange-mid,#fed7aa);border-radius:20px;' +
       'padding:1px 6px;white-space:nowrap;margin-left:2px;}';
     document.head.appendChild(style);
 
@@ -339,7 +339,7 @@ function injectLoginUI() {
 
     '#yai-login-logo{text-align:center;margin-bottom:28px;}',
     '#yai-login-logo .logo-circle{width:64px;height:64px;border-radius:50%;',
-    'background:linear-gradient(135deg,#F97316,#ea580c);',
+    'background:linear-gradient(135deg,#D9480F,#C2410C);',
     'display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;}',
     '#yai-login-logo .logo-circle svg{width:32px;height:32px;stroke:#fff;fill:none;}',
     '#yai-login-logo h1{font-size:20px;font-weight:700;color:#111;margin:0 0 4px;}',
@@ -355,14 +355,14 @@ function injectLoginUI() {
     '#yai-login-card input:focus{border-color:#F97316;background:#fff;}',
 
     '#yai-login-btn{width:100%;padding:12px;border-radius:10px;border:none;',
-    'background:linear-gradient(135deg,#F97316,#ea580c);',
+    'background:linear-gradient(135deg,#D9480F,#C2410C);',
     'color:#fff;font-size:15px;font-weight:700;cursor:pointer;',
     'margin-top:8px;transition:opacity .15s;}',
     '#yai-login-btn:hover{opacity:.9;}',
     '#yai-login-btn:disabled{opacity:.6;cursor:not-allowed;}',
 
     '#yai-login-err{background:#fef2f2;border:1px solid #fecaca;',
-    'color:#dc2626;border-radius:8px;padding:10px 13px;font-size:13px;',
+    'color:#b91c1c;border-radius:8px;padding:10px 13px;font-size:13px;',
     'margin-top:14px;display:none;}',
     /* Password wrapper + toggle */
     '.pwd-wrap{position:relative;display:flex;align-items:center;}',
@@ -371,16 +371,16 @@ function injectLoginUI() {
     'background:none;border:none;cursor:pointer;padding:6px;',
     'display:flex;align-items:center;justify-content:center;border-radius:6px;}',
     '#yai-pwd-toggle:hover{background:#f3f4f6;}',
-    '#yai-pwd-toggle svg{width:18px;height:18px;stroke:#9ca3af;fill:none;}',
+    '#yai-pwd-toggle svg{width:18px;height:18px;stroke:#6b7280;fill:none;}',
     '#yai-pwd-toggle:hover svg{stroke:#F97316;}',
     /* Kontak WA admin */
     '#yai-login-contact{margin-top:20px;padding-top:16px;',
     'border-top:1px solid #f0f0f0;text-align:center;',
-    'font-size:12px;color:#9ca3af;line-height:1.7;}',
+    'font-size:12px;color:#6b7280;line-height:1.7;}',
     '#yai-login-contact a{display:inline-flex;align-items:center;gap:5px;',
-    'color:#16a34a;font-weight:600;text-decoration:none;margin-top:3px;',
+    'color:#15803d;font-weight:600;text-decoration:none;margin-top:3px;',
     'transition:color .15s;}',
-    '#yai-login-contact a:hover{color:#15803d;}',
+    '#yai-login-contact a:hover{color:#166534;}',
     '#yai-login-contact a svg{width:15px;height:15px;}',
   ].join('');
   document.head.appendChild(style);
