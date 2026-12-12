@@ -240,8 +240,8 @@ function renderAnalitikContent(){
   var scData=Object.keys(progBenef).map(function(p){return {x:progBenef[p], y:costOf(p), label:p};});
   var kdCh=mkChart('ach-kuadran','scatter',[],[{label:'Program',data:scData,backgroundColor:'rgba(249,115,22,.75)',borderColor:'#EA6C0A',borderWidth:1,pointRadius:5,pointHoverRadius:7}],
     {noLegend:true,extra:{scales:{
-      x:{title:{display:true,text:'Benef Unik',color:'#918C81',font:{size:10}},ticks:{color:'#918C81',font:{size:10}},grid:{color:'#F1EEE7'}},
-      y:{title:{display:true,text:'Biaya PJUM',color:'#918C81',font:{size:10}},ticks:{color:'#918C81',font:{size:10},callback:fmtShort},grid:{color:'#F1EEE7'}}
+      x:{title:{display:true,text:'Benef Unik',color:themeColors().tick,font:{size:10}},ticks:{color:themeColors().tick,font:{size:10}},grid:{color:themeColors().grid}},
+      y:{title:{display:true,text:'Biaya PJUM',color:themeColors().tick,font:{size:10}},ticks:{color:themeColors().tick,font:{size:10},callback:fmtShort},grid:{color:themeColors().grid}}
     }}});
   if(kdCh){kdCh.options.plugins.tooltip.callbacks={label:function(ctx){var d=ctx.raw;return d.label+': '+d.x.toLocaleString()+' benef · '+fmt(d.y);}};kdCh.update();}
 
@@ -295,7 +295,7 @@ function renderAnalitikContent(){
     var covTop=covData.slice(0,15);
     var htm='<div class="tbl-scroll"><table class="data-table"><thead><tr><th>#</th><th>Desa</th><th class="num">Jumlah Program</th><th>Status</th></tr></thead><tbody>';
     covTop.forEach(function(c,i){
-      var badge=c.n===1?'<span style="color:#EF4444;font-weight:700">Under-served</span>':'<span style="color:#22C55E">'+c.n+' program</span>';
+      var badge=c.n===1?'<span style="color:var(--red-text);font-weight:700">Under-served</span>':'<span style="color:var(--green-text)">'+c.n+' program</span>';
       htm+='<tr><td>'+(i+1)+'</td><td>'+c.desa+'</td><td class="num">'+c.n+'</td><td>'+badge+'</td></tr>';
     });
     htm+='</tbody></table></div>';
@@ -309,7 +309,7 @@ function renderAnalitikContent(){
   mkMultiBar('ach-staf-compare',sn,[
     {label:'Benef Unik',data:topSB.map(function(x){return x[1];}),backgroundColor:'#F97316',borderRadius:3,yAxisID:'y'},
     {label:'Biaya PJUM',data:spd,backgroundColor:'#4F8EF7',borderRadius:3,yAxisID:'y1'}
-  ],{extra:{scales:{x:{ticks:{color:'#8A96B8',font:{size:11}},grid:{color:'#F0F2F8'}},y:{type:'linear',position:'left',ticks:{color:'#F97316',font:{size:11}},grid:{color:'#F0F2F8'}},y1:{type:'linear',position:'right',ticks:{color:'#4F8EF7',font:{size:11},callback:fmtShort},grid:{drawOnChartArea:false}}}}});
+  ],{extra:{scales:{x:{ticks:{color:themeColors().tick,font:{size:11}},grid:{color:themeColors().grid}},y:{type:'linear',position:'left',ticks:{color:themeColors().accentO,font:{size:11}},grid:{color:themeColors().grid}},y1:{type:'linear',position:'right',ticks:{color:themeColors().accentB,font:{size:11},callback:fmtShort},grid:{drawOnChartArea:false}}}}});
 
   /* ── 7. Trend Multi-Program (top 4) ── */
   var top4=topN(progBenef,4).map(function(x){return x[0];});
@@ -326,9 +326,9 @@ function renderAnalitikContent(){
   var total=benef.length||1;
   var dqEl=document.getElementById('ach-dataquality');
   if(dqEl){
-    var tglColor=noTgl>0?' style="color:#EF4444"':'';
-    var gColor=noGender>0?' style="color:#F59E0B"':'';
-    var dColor=noDesa>0?' style="color:#F59E0B"':'';
+    var tglColor=noTgl>0?' style="color:var(--red-text)"':'';
+    var gColor=noGender>0?' style="color:var(--yellow-text)"':'';
+    var dColor=noDesa>0?' style="color:var(--yellow-text)"':'';
     dqEl.innerHTML=
     '<div class="insight-card"><div class="ic-title">Kelengkapan Tanggal</div><div class="ic-stat"'+tglColor+'>'+((total-noTgl)/total*100).toFixed(1)+'%</div><div class="ic-body">'+noTgl.toLocaleString()+' dari '+total.toLocaleString()+' record tanpa tanggal</div></div>'+
     '<div class="insight-card"><div class="ic-title">Kelengkapan Gender</div><div class="ic-stat"'+gColor+'>'+((total-noGender)/total*100).toFixed(1)+'%</div><div class="ic-body">'+noGender.toLocaleString()+' record tanpa data L/P</div></div>'+
