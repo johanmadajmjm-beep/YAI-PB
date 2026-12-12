@@ -230,3 +230,4 @@ window.mkMultiBar = function(id, labels, datasets, opts) {
   opts = opts || {};
   return mkChart(id, 'bar', labels, datasets, opts);
 };
+
