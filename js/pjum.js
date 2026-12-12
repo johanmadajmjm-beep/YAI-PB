@@ -196,13 +196,13 @@ function renderPjumCharts() {
   mkBarH('pch-proyek',byP.map(function(x){return x[0];}),byP.map(function(x){return x[1];}),PALETTE[0],{label:'Biaya',yFmt:fmtShort});
 
   var byS=topN(groupSum(d,function(r){return r[P.staf];},function(r){return r[P.jumlah];}),10);
-  mkBarH('pch-staf',byS.map(function(x){return x[0];}),byS.map(function(x){return x[1];}), '#22C55E',{label:'Biaya',yFmt:fmtShort});
+  mkBarH('pch-staf',byS.map(function(x){return x[0];}),byS.map(function(x){return x[1];}), '#F97316',{label:'Biaya',yFmt:fmtShort});
 
   var byK=topN(groupSum(d,function(r){return r[P.kode];},function(r){return r[P.jumlah];}),10);
-  mkBarH('pch-kode',byK.map(function(x){return x[0];}),byK.map(function(x){return x[1];}), '#8B5CF6',{label:'Biaya',yFmt:fmtShort});
+  mkBarH('pch-kode',byK.map(function(x){return x[0];}),byK.map(function(x){return x[1];}), '#F97316',{label:'Biaya',yFmt:fmtShort});
 
   var byKeg=topN(groupSum(d,function(r){return r[P.kegiatan]||'(Tanpa Kegiatan)';},function(r){return r[P.jumlah];}),8);
-  mkBarH('pch-kegiatan',byKeg.map(function(x){return x[0];}),byKeg.map(function(x){return x[1];}), '#14B8A6',{label:'Biaya',yFmt:fmtShort});
+  mkBarH('pch-kegiatan',byKeg.map(function(x){return x[0];}),byKeg.map(function(x){return x[1];}), '#F97316',{label:'Biaya',yFmt:fmtShort});
 
   var qs=document.getElementById('pjum-quick-stats');
   if(qs){
@@ -225,7 +225,7 @@ function renderDonutLegendPjum(id,entries,total){
   var el=document.getElementById(id); if(!el) return;
   el.innerHTML=entries.map(function(x,i){
     return '<div class="dl-item">'+
-      '<div class="dl-dot" style="background:'+PALETTE[i%PALETTE.length]+'"></div>'+
+      '<div class="dl-dot" style="background:'+(window.donutColor?donutColor(i,entries.length):PALETTE[i%PALETTE.length])+'"></div>'+
       '<div class="dl-name">'+x[0]+'</div>'+
       '<div class="dl-pct">'+(total?(x[1]/total*100).toFixed(1):0)+'%</div></div>';
   }).join('');
