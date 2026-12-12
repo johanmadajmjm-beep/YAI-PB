@@ -9,20 +9,81 @@ window.PALETTE = [
   '#F59E0B','#EF4444','#EC4899','#06B6D4','#84CC16'
 ];
 
-var BASE_TOOLTIP = {
-  backgroundColor: '#1C2237',
-  titleColor: '#fff',
-  bodyColor: '#C9CEDF',
-  borderColor: 'rgba(255,255,255,.08)',
-  borderWidth: 1,
-  cornerRadius: 9,
-  padding: 10,
-  titleFont: { family: 'Inter', size: 12, weight: '700' },
-  bodyFont: { family: 'Inter', size: 11 }
+/* Warna chart per tema. Canvas tidak bisa membaca CSS variable,
+   jadi nilainya dipegang di sini dan diselaraskan dengan css/style.css. */
+window.THEME = {
+  light: {
+    tick: '#6B665B', legend: '#4C5470', grid: '#F1EEE7', border: '#EAE5DB',
+    tipBg: '#1C2237', tipTitle: '#FFFFFF', tipBody: '#C9CEDF', tipBorder: 'rgba(255,255,255,.08)',
+    surface: '#FFFFFF', accentO: '#C2410C', accentB: '#1D4ED8'
+  },
+  dark: {
+    tick: '#9AA1B9', legend: '#B4BAD0', grid: '#232B45', border: '#2A3350',
+    tipBg: '#0E1322', tipTitle: '#FFFFFF', tipBody: '#C9CEDF', tipBorder: 'rgba(255,255,255,.14)',
+    surface: '#171E33', accentO: '#FB923C', accentB: '#7FAEFA'
+  }
+};
+window.themeColors = function() {
+  return THEME[document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'];
 };
 
-var BASE_SCALE_X = { ticks: { color: '#918C81', font: { size: 11, family: 'Inter' } }, grid: { color: '#F1EEE7' }, border: { color: '#EAE5DB' } };
-var BASE_SCALE_Y = { ticks: { color: '#918C81', font: { size: 11, family: 'Inter' } }, grid: { color: '#F1EEE7' }, border: { color: '#EAE5DB' } };
+function baseTooltip() {
+  var t = themeColors();
+  return {
+    backgroundColor: t.tipBg,
+    titleColor: t.tipTitle,
+    bodyColor: t.tipBody,
+    borderColor: t.tipBorder,
+    borderWidth: 1,
+    cornerRadius: 9,
+    padding: 10,
+    titleFont: { family: 'Inter', size: 12, weight: '700' },
+    bodyFont: { family: 'Inter', size: 11 }
+  };
+}
+
+function baseScale() {
+  var t = themeColors();
+  return { ticks: { color: t.tick, font: { size: 11, family: 'Inter' } }, grid: { color: t.grid }, border: { color: t.border } };
+}
+
+/* Terapkan tema ke semua chart yang sudah tampil, tanpa mengambil ulang data */
+window.applyChartTheme = function(mode) {
+  mode = mode || (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  var T = THEME[mode], F = THEME[mode === 'dark' ? 'light' : 'dark'];
+  var keys = ['tick', 'grid', 'border', 'accentO', 'accentB'];
+  function sw(c) {
+    for (var i = 0; i < keys.length; i++) { if (F[keys[i]] === c) return T[keys[i]]; }
+    return c;
+  }
+  Object.keys(window.CHARTS || {}).forEach(function(id) {
+    var ch = window.CHARTS[id];
+    if (!ch || !ch.options) return;
+    try {
+      var o = ch.options, p = o.plugins || {};
+      if (p.legend && p.legend.labels) p.legend.labels.color = T.legend;
+      if (p.tooltip) {
+        p.tooltip.backgroundColor = T.tipBg;
+        p.tooltip.titleColor = T.tipTitle;
+        p.tooltip.bodyColor = T.tipBody;
+        p.tooltip.borderColor = T.tipBorder;
+      }
+      Object.keys(o.scales || {}).forEach(function(k) {
+        var s = o.scales[k];
+        if (s.ticks && s.ticks.color) s.ticks.color = sw(s.ticks.color);
+        if (s.grid && s.grid.color) s.grid.color = sw(s.grid.color);
+        if (s.border && s.border.color) s.border.color = sw(s.border.color);
+        if (s.title && s.title.color) s.title.color = sw(s.title.color);
+      });
+      var type = ch.config && ch.config.type;
+      ch.data.datasets.forEach(function(ds) {
+        if (ds.pointBackgroundColor === F.surface) ds.pointBackgroundColor = T.surface;
+        if (type === 'doughnut' && ds.borderColor === F.surface) ds.borderColor = T.surface;
+      });
+      ch.update('none');
+    } catch (e) { console.warn('applyChartTheme', id, e); }
+  });
+};
 
 window.mkChart = function(id, type, labels, datasets, extra) {
   extra = extra || {};
@@ -37,22 +98,22 @@ window.mkChart = function(id, type, labels, datasets, extra) {
     plugins: {
       legend: {
         display: !extra.noLegend,
-        labels: { color: '#4C5470', font: { size: 12, family: 'Inter' }, boxWidth: 10, boxHeight: 10, borderRadius: 3, useBorderRadius: true, padding: 14 }
+        labels: { color: themeColors().legend, font: { size: 12, family: 'Inter' }, boxWidth: 10, boxHeight: 10, borderRadius: 3, useBorderRadius: true, padding: 14 }
       },
-      tooltip: Object.assign({}, BASE_TOOLTIP)
+      tooltip: baseTooltip()
     }
   };
 
   /* Scales for bar/line */
   if (type === 'bar' || type === 'line') {
     opts.scales = {
-      x: Object.assign({}, BASE_SCALE_X),
-      y: Object.assign({}, BASE_SCALE_Y)
+      x: baseScale(),
+      y: baseScale()
     };
     if (extra.yFmt) {
-      opts.scales.y.ticks = Object.assign({}, BASE_SCALE_Y.ticks, { callback: extra.yFmt });
+      opts.scales.y.ticks = Object.assign({}, opts.scales.y.ticks, { callback: extra.yFmt });
       if (extra.indexAxis === 'y') {
-        opts.scales.x.ticks = Object.assign({}, BASE_SCALE_X.ticks, { callback: extra.yFmt });
+        opts.scales.x.ticks = Object.assign({}, opts.scales.x.ticks, { callback: extra.yFmt });
         delete opts.scales.y.ticks.callback;
       }
       /* Tooltip hover HARUS tampilkan angka persis, bukan versi ringkas
@@ -136,7 +197,7 @@ window.mkLine = function(id, labels, data, color, opts) {
     tension: .38,
     pointRadius: 3,
     pointHoverRadius: 5,
-    pointBackgroundColor: '#FFFFFF',
+    pointBackgroundColor: themeColors().surface,
     pointBorderColor: color || PALETTE[0],
     pointBorderWidth: 2
   }], opts);
@@ -147,7 +208,7 @@ window.mkDonut = function(id, labels, data, colors) {
     data: data,
     backgroundColor: colors || PALETTE,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: themeColors().surface,
     borderRadius: 3,
     hoverOffset: 5
   }], { cutout: '65%', noLegend: true });
