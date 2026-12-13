@@ -43,7 +43,8 @@ var COORD_DATA = {
       'Ayo - NLR',
       'Ayo - SVD (Dis)',
       'Ayo - Swiss Embassy',
-      'Ayo - Disabilitas'
+      'Ayo - Disabilitas',
+      'Ayo - ERR'
     ]
   },
   jeri: {
