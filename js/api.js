@@ -169,8 +169,21 @@ async function fetchRawData(force) {
     } catch(e) {}
   }
 
-  var r = await fetch(GAS_URL + '?action=getRawRows', { redirect: 'follow' });
+  /* Data diambil dari server dengan token login (action dbData).
+     Server hanya mengirim baris sesuai program milik pengguna. */
+  var tok = (window.AUTH && window.AUTH.getToken) ? window.AUTH.getToken() : '';
+  var r = await fetch(GAS_URL, {
+    method:   'POST',
+    headers:  { 'Content-Type': 'text/plain;charset=utf-8' },
+    body:     JSON.stringify({ action: 'dbData', token: tok }),
+    redirect: 'follow'
+  });
   var d = await r.json();
+  if (d && d.kode === 'TOKEN') {
+    if (window.AUTH && window.AUTH.expire) window.AUTH.expire();
+    throw new Error('Sesi berakhir');
+  }
+  if (d && d.error) throw new Error(d.error);
 
   /* ── Sanitize & normalize PJUM ── */
   var pjum = d.pjum || [];
