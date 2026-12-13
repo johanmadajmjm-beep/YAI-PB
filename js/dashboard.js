@@ -161,7 +161,29 @@ function buildAiInsight(benef, pjum) {
     'Pengeluaran PJUM tertinggi pada <strong>' + topBulan + '</strong> senilai <strong>' + fmtShort(topBulanCost[1]) + '</strong>.');
 }
 
-var NOTIF_SNAP_KEY = 'yai_notif_snap_v1';
+/* Snapshot notifikasi disimpan per akun, dan nama file disimpan sebagai hash
+   pendek (bukan nama asli) supaya pengguna lain di browser yang sama tidak
+   bisa membaca daftar file lewat penyimpanan browser. */
+var NOTIF_SNAP_PREFIX = 'yai_notif_snap_v2_';
+try { localStorage.removeItem('yai_notif_snap_v1'); } catch(e) {}
+
+function _notifKey() {
+  var s = (window.AUTH && window.AUTH.getSession) ? window.AUTH.getSession() : null;
+  return NOTIF_SNAP_PREFIX + (s && s.username ? s.username : 'anon');
+}
+
+function _notifH(str) {
+  var h = 5381, t = String(str);
+  for (var i = 0; i < t.length; i++) { h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; }
+  return h.toString(36);
+}
+
+/* Amankan teks sebelum masuk innerHTML (nama file/staf berasal dari unggahan) */
+function _notifEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 /* Cari info staf & program dari row pertama yang memakai file tsb */
 function _notifFileInfo(rows, fileIdx, stafIdx, progIdx, fname) {
@@ -180,7 +202,7 @@ function buildNotifications(benef, pjum) {
   var benefAll = window.rawBenef || benef, pjumAll = window.rawPjum || pjum;
 
   var snap = null;
-  try { snap = JSON.parse(localStorage.getItem(NOTIF_SNAP_KEY) || 'null'); } catch(e) {}
+  try { snap = JSON.parse(localStorage.getItem(_notifKey()) || 'null'); } catch(e) {}
 
   var curFP = {}, curFB = {};
   pjumAll.forEach(function(r) { if (r[P.file]) curFP[r[P.file]] = 1; });
@@ -197,8 +219,8 @@ function buildNotifications(benef, pjum) {
     var oldFP = {}, oldFB = {};
     (snap.fp || []).forEach(function(f) { oldFP[f] = 1; });
     (snap.fb || []).forEach(function(f) { oldFB[f] = 1; });
-    var newFP = Object.keys(curFP).filter(function(f) { return !oldFP[f]; });
-    var newFB = Object.keys(curFB).filter(function(f) { return !oldFB[f]; });
+    var newFP = Object.keys(curFP).filter(function(f) { return !oldFP[_notifH(f)]; });
+    var newFB = Object.keys(curFB).filter(function(f) { return !oldFB[_notifH(f)]; });
 
     newFP.slice(0, 4).forEach(function(f) {
       var info = _notifFileInfo(pjumAll, P.file, P.staf, P.proyek, f);
@@ -229,7 +251,7 @@ function buildNotifications(benef, pjum) {
   }
 
   /* Snapshot pending — disimpan saat panel dibuka (tandai terbaca) */
-  window._notifPending = { b: benefAll.length, p: pjumAll.length, fp: Object.keys(curFP), fb: Object.keys(curFB) };
+  window._notifPending = { b: benefAll.length, p: pjumAll.length, fp: Object.keys(curFP).map(_notifH), fb: Object.keys(curFB).map(_notifH) };
 
   var badge = document.getElementById('notif-badge');
   var list  = document.getElementById('notif-list');
@@ -239,14 +261,14 @@ function buildNotifications(benef, pjum) {
   var iconMap={warn:'⚠️',info:'📥',ok:'✅'}, classMap={warn:'ni-warn',info:'ni-info',ok:'ni-ok'};
   list.innerHTML = items.map(function(it) {
     return '<div class="notif-item"><div class="ni-icon '+classMap[it.type]+'">'+iconMap[it.type]+'</div>' +
-      '<div class="ni-body"><div class="ni-title">'+it.title+'</div><div>'+it.desc+'</div></div></div>';
+      '<div class="ni-body"><div class="ni-title">'+_notifEsc(it.title)+'</div><div>'+_notifEsc(it.desc)+'</div></div></div>';
   }).join('');
 }
 
 /* Tandai terbaca: simpan snapshot & sembunyikan badge */
 window.markNotifRead = function() {
   if (window._notifPending) {
-    try { localStorage.setItem(NOTIF_SNAP_KEY, JSON.stringify(window._notifPending)); } catch(e) {}
+    try { localStorage.setItem(_notifKey(), JSON.stringify(window._notifPending)); } catch(e) {}
   }
   var badge = document.getElementById('notif-badge');
   if (badge) badge.style.display = 'none';
