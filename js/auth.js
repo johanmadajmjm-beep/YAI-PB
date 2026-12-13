@@ -18,132 +18,93 @@
 window.AUTH_READY = false;
 
 /* ══════════════════════════════════════════════════
-   1. DATA KOORDINATOR & PROGRAM
+   1. SESI LOGIN
+   Login diperiksa oleh server (GAS action dbLogin). File ini tidak
+   menyimpan sandi maupun daftar program: server mengembalikan token
+   sesi + data pengguna (nama, peran, program). Token disimpan di
+   sessionStorage tab ini dan dikirim setiap kali meminta data.
 ══════════════════════════════════════════════════ */
-var COORD_DATA = {
-  yos: {
-    display: 'Yos',
-    initial: 'Y',
-    programs: [
-      'Ayo - AOI',
-      'Ayo - KEHATI',
-      'Ayo - PolishAid',
-      'Ayo - Transfair',
-      'Ayo - VA',
-      'Ayo - VA (Sorgum)'
-    ]
-  },
-  nerdi: {
-    display: 'Nerdi',
-    initial: 'N',
-    programs: [
-      'Ayo - IrishAid',
-      'Ayo - NLR (BEN)',
-      'Ayo - NLR (PADI)',
-      'Ayo - NLR',
-      'Ayo - SVD (Dis)',
-      'Ayo - Swiss Embassy',
-      'Ayo - Disabilitas',
-      'Ayo - ERR'
-    ]
-  },
-  jeri: {
-    display: 'Jeri',
-    initial: 'J',
-    programs: [
-      'Ayo - JPM',
-      'Ayo - NLR (KUBIK)',
-      'Ayo - Sch/SVD',
-      'Ayo - Sch/SVD (Keswa Rahut)',
-      'Ayo - SVD (Keswa)'
-    ]
-  },
-  flory: {
-    display: 'Flory',
-    initial: 'F',
-    programs: [
-      'Ayo - MPIG',
-      'Ayo - BV'
-    ]
-  },
-  eni: {
-    display: 'Eni',
-    initial: 'E',
-    programs: [
-      'Ayo - Schmitz (Stunting)',
-      'Ayo - SVD (Keswa Matim)',
-      'Ayo - VCA',
-      'Ayo - Keswa Matim'
-    ]
-  },
-  rich: {
-    display: 'Rich',
-    initial: 'R',
-    programs: [
-      'Ayo - PSE',
-      'Ayo - SVD/SDW',
-      'Ayo - SDW',
-      'Ayo - VICRA'
-    ]
-  },
-  admin: {
-    display: 'Admin',
-    initial: 'A',
-    programs: null
-  }
-};
+var SESSION_KEY    = 'yai_auth_v2';
+var RAW_CACHE_KEYS = ['yai_raw_v8', 'yai_raw_ttl_v8'];
+var _loginWaiters  = [];
 
-/* ══════════════════════════════════════════════════
-   2. CREDENTIALS
-   Format: nama + 2026 (yos2026, nerdi2026, dst)
-   Untuk ganti password: ubah nilai di sini.
-══════════════════════════════════════════════════ */
-var CREDENTIALS = {
-  yos:   'yos2026',
-  nerdi: 'nerdi2026',
-  jeri:  'jeri2026',
-  flory: 'flory2026',
-  eni:   'eni2026',
-  rich:  'rich2026',
-  admin: 'admin2026'
-};
-
-/* ══════════════════════════════════════════════════
-   3. SESSION MANAGEMENT
-══════════════════════════════════════════════════ */
-var SESSION_KEY = 'yai_auth_v1';
+/* Sesi format lama (tanpa token) tidak berlaku lagi */
+try { sessionStorage.removeItem('yai_auth_v1'); } catch(e) {}
 
 function getSession() {
   try {
     var s = sessionStorage.getItem(SESSION_KEY);
-    return s ? JSON.parse(s) : null;
+    s = s ? JSON.parse(s) : null;
+    return (s && s.token) ? s : null;
   } catch(e) { return null; }
 }
 
-function setSession(username) {
-  var coord = COORD_DATA[username];
-  if (!coord) return;
+function setSession(token, user) {
   sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-    username: username,
-    display:  coord.display,
-    initial:  coord.initial,
-    programs: coord.programs,
-    isAdmin:  username === 'admin',
+    token:    token,
+    username: user.username,
+    display:  user.display,
+    initial:  user.initial,
+    programs: user.programs || null,
+    isAdmin:  !!user.isAdmin,
     loginAt:  Date.now()
   }));
 }
 
+function clearRawCache() {
+  RAW_CACHE_KEYS.forEach(function(k) {
+    try { sessionStorage.removeItem(k); } catch(e) {}
+  });
+}
+
 function clearSession() {
-  sessionStorage.removeItem(SESSION_KEY);
+  try { sessionStorage.removeItem(SESSION_KEY); } catch(e) {}
+  clearRawCache();
+}
+
+function callServer(body) {
+  return fetch(window.GAS_URL, {
+    method:   'POST',
+    headers:  { 'Content-Type': 'text/plain;charset=utf-8' },
+    body:     JSON.stringify(body),
+    redirect: 'follow'
+  }).then(function(r) { return r.json(); });
+}
+
+/* Sesi ditolak server (kedaluwarsa / dicabut): bersihkan lalu tampilkan login */
+function expireSession() {
+  clearSession();
+  try { unlockProgramFilters(); } catch(e) {}
+  window.location.reload();
+}
+
+function doLogout() {
+  var s = getSession();
+  var selesai = function() {
+    clearSession();
+    try { unlockProgramFilters(); } catch(e) {}
+    window.location.reload();
+  };
+  if (!s) { selesai(); return; }
+  var jeda = new Promise(function(res) { setTimeout(res, 1500); });
+  Promise.race([ callServer({ action: 'dbLogout', token: s.token }).catch(function() {}), jeda ]).then(selesai);
 }
 
 window.AUTH = {
-  getSession:  getSession,
+  getSession:   getSession,
   clearSession: clearSession,
-  isLoggedIn:  function() { return !!getSession(); },
-  isAdmin:     function() { var s = getSession(); return s && s.isAdmin; },
-  getPrograms: function() { var s = getSession(); return s ? s.programs : null; },
-  getDisplay:  function() { var s = getSession(); return s ? s.display : ''; }
+  isLoggedIn:   function() { return !!getSession(); },
+  isAdmin:      function() { var s = getSession(); return s && s.isAdmin; },
+  getPrograms:  function() { var s = getSession(); return s ? s.programs : null; },
+  getDisplay:   function() { var s = getSession(); return s ? s.display : ''; },
+  getToken:     function() { var s = getSession(); return s ? s.token : ''; },
+  expire:       expireSession,
+  logout:       doLogout,
+  waitLogin:    function() {
+    return new Promise(function(res) {
+      if (getSession()) res(); else _loginWaiters.push(res);
+    });
+  }
 };
 
 /* ══════════════════════════════════════════════════
@@ -309,9 +270,7 @@ function updateTopbarAvatar(session) {
     logoutBtn.addEventListener('click', function(e) {
       e.stopPropagation();
       if (confirm('Yakin ingin keluar dari dashboard?')) {
-        clearSession();
-        unlockProgramFilters();
-        window.location.reload();
+        doLogout();
       }
     });
     avatar.appendChild(logoutBtn);
@@ -550,35 +509,45 @@ function handleLogin() {
     return;
   }
 
-  if (!COORD_DATA[username]) {
-    showErr('Username tidak ditemukan.');
-    return;
-  }
-
-  if (CREDENTIALS[username] !== password) {
-    showErr('Password salah. Silakan coba lagi.');
-    pwdEl.value = '';
-    pwdEl.focus();
-    return;
-  }
-
-  /* Login berhasil */
+  var btnHtml = btn.innerHTML;
   btn.disabled    = true;
-  btn.textContent = 'Masuk…';
+  btn.textContent = 'Memeriksa…';
 
-  setSession(username);
+  function pulihkanTombol() {
+    btn.disabled  = false;
+    btn.innerHTML = btnHtml;
+  }
 
-  /* Izinkan app-layout tampil */
-  window.AUTH_READY = true;
+  callServer({ action: 'dbLogin', username: username, sandi: password }).then(function(res) {
+    if (!res || !res.ok || !res.token || !res.user) {
+      pulihkanTombol();
+      showErr((res && res.error) ? res.error : 'Login gagal. Silakan coba lagi.');
+      pwdEl.value = '';
+      pwdEl.focus();
+      return;
+    }
 
-  /* Sembunyikan overlay */
-  var overlay = document.getElementById('yai-login-overlay');
-  overlay.style.transition = 'opacity .35s';
-  overlay.style.opacity    = '0';
-  setTimeout(function() { overlay.style.display = 'none'; }, 350);
+    /* Login berhasil */
+    clearRawCache();
+    setSession(res.token, res.user);
+    btn.textContent = 'Masuk…';
 
-  /* Terapkan auth ke dashboard */
-  applyAuthAfterLoad();
+    /* Izinkan app-layout tampil */
+    window.AUTH_READY = true;
+
+    /* Sembunyikan overlay */
+    var overlay = document.getElementById('yai-login-overlay');
+    overlay.style.transition = 'opacity .35s';
+    overlay.style.opacity    = '0';
+    setTimeout(function() { overlay.style.display = 'none'; }, 350);
+
+    /* Terapkan auth ke dashboard, lalu lepaskan boot yang menunggu login */
+    applyAuthAfterLoad();
+    _loginWaiters.splice(0).forEach(function(fn) { fn(); });
+  }).catch(function() {
+    pulihkanTombol();
+    showErr('Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.');
+  });
 
   function showErr(msg) {
     errEl.textContent   = msg;
