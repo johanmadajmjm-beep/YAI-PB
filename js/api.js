@@ -23,6 +23,22 @@ window.B = {
 window.rawPjum  = [];
 window.rawBenef = [];
 
+/* ─── Role: batasi data mentah sesuai program koordinator ───
+   Data lengkap disimpan di _rawPjumAll/_rawBenefAll. rawPjum/rawBenef berisi
+   hanya program yang boleh dilihat user yang login (admin: semua).
+   Semua halaman, Asisten AI, dan notifikasi membaca rawPjum/rawBenef,
+   jadi mengikuti role otomatis. Mengembalikan true jika isi berubah. */
+window._rawPjumAll  = [];
+window._rawBenefAll = [];
+window.applyRoleToRaw = function() {
+  var P = window.P, B = window.B;
+  if (!P || !B || typeof isProgAllowed !== 'function') return false;
+  var prevP = window.rawPjum.length, prevB = window.rawBenef.length;
+  window.rawPjum  = window._rawPjumAll.filter(function(r) { return isProgAllowed(r[P.proyek]); });
+  window.rawBenef = window._rawBenefAll.filter(function(r) { return isProgAllowed(r[B.proyek]); });
+  return prevP !== window.rawPjum.length || prevB !== window.rawBenef.length;
+};
+
 /* ─── sanitize: buang Date object / timestamp ─── */
 function sanitizeStr(val) {
   if (!val) return '';
@@ -145,6 +161,8 @@ async function fetchRawData(force) {
           var dc = JSON.parse(cached);
           window.rawPjum  = dc.pjum  || [];
           window.rawBenef = dc.benef || [];
+          window._rawPjumAll = window.rawPjum; window._rawBenefAll = window.rawBenef;
+          window.applyRoleToRaw();
           return { fromCache: true };
         }
       }
@@ -199,6 +217,8 @@ async function fetchRawData(force) {
 
   window.rawPjum  = pjum;
   window.rawBenef = benef;
+  window._rawPjumAll = window.rawPjum; window._rawBenefAll = window.rawBenef;
+  window.applyRoleToRaw();
 
   try {
     sessionStorage.setItem(CACHE_KEY, JSON.stringify({ pjum: pjum, benef: benef }));
