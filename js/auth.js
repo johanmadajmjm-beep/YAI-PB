@@ -178,6 +178,11 @@ function lockProgramFilters(programs) {
   if (!programs) return;  /* admin: tidak dikunci */
   _allowedPrograms = buildAllowedMap(programs);
 
+  /* Batasi data mentah sesuai role. Jika isi berubah (login baru setelah
+     data termuat), bangun ulang semua halaman agar Analisis Data,
+     Asisten AI, dan notifikasi memakai data yang sudah dibatasi. */
+  var _roleChanged = window.applyRoleToRaw ? window.applyRoleToRaw() : false;
+
   /* Wrap populateSel — setiap kali dipanggil untuk dropdown proyek,
      filter values-nya dulu sebelum dirender ke DOM.
      Filter lain (staf, kec, dll) tidak disentuh. */
@@ -216,6 +221,7 @@ function lockProgramFilters(programs) {
      Setelah itu populate ulang dash-proyek agar wrap aktif menangkapnya. */
   setTimeout(function() {
     /* Rebuild dropdown dash-proyek dengan wrap sudah aktif */
+    if (_roleChanged && typeof buildAll === 'function') { try { buildAll(); } catch(e) { console.error(e); } }
     if (window.refreshDashFilters) refreshDashFilters(null);
     /* Refresh halaman aktif */
     triggerActivePageRefresh();
