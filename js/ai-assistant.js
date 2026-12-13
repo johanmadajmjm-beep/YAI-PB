@@ -1099,7 +1099,9 @@ var AI_SYSTEM_PROMPT = [
    dari query string URL. Maka 'action' harus disertakan DI DALAM body,
    sama seperti action lain (uploadPJUM, verifSandi, dll). */
 async function callProxy(body) {
-  var payload = Object.assign({ action: 'aiProxy' }, body);
+  /* Lewat server dengan token login (action dbAi); tanpa token ditolak */
+  var tok = (window.AUTH && window.AUTH.getToken) ? window.AUTH.getToken() : '';
+  var payload = Object.assign({ action: 'dbAi', token: tok }, body);
   var resp = await fetch(AI_PROXY_URL, {
     method:  'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1111,6 +1113,10 @@ async function callProxy(body) {
     throw new Error((err && err.error) ? (typeof err.error === 'string' ? err.error : err.error.message) : ('HTTP ' + resp.status));
   }
   var data = await resp.json();
+  if (data && data.kode === 'TOKEN') {
+    if (window.AUTH && window.AUTH.expire) window.AUTH.expire();
+    throw new Error('Sesi berakhir. Silakan masuk lagi.');
+  }
   if (data && data.error) {
     throw new Error(typeof data.error === 'string' ? data.error : (data.error.message || 'Gemini error'));
   }
