@@ -931,3 +931,13 @@ html[data-theme="dark"] .notif-panel { box-shadow: 0 12px 40px rgba(0,0,0,.55); 
   .tab-btn { padding: 9px 11px; font-size: 12px; }
 }
 
+
+/* ── v5.5 — Filter lipat di Beranda, tab di Cakupan Wilayah dan Analisis Data ── */
+.tabs-bar.no-tabs { justify-content: flex-end; border-bottom: none; margin-bottom: 10px; }
+.analitik-layout.tabbed { position: relative; grid-template-columns: minmax(0, 1fr); }
+.analitik-layout.tabbed .analitik-main { position: relative; }
+.analitik-layout.tabbed > .insight-rail { position: static; order: 0; }
+.analitik-layout.tabbed .tab-off {
+  position: absolute; left: -9999px; top: 0; width: 100%;
+  height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
+}
