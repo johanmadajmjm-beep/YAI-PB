@@ -13,7 +13,10 @@
     'page-beneficiary': { mode: 'tabs',   map: STD },
     'page-pjum':        { mode: 'tabs',   map: STD },
     'page-wilayah':     { mode: 'tabs',   map: STD },
-    'page-dashboard':   { mode: 'filter', map: ['bar', 'x', 'x', 'x', 'x'] }
+    'page-dashboard':   { mode: 'filter', map: ['bar', 'x', 'x', 'x', 'x'] },
+    'page-laporan':     { mode: 'tabs',   bar: 1, pdf: false,
+                          tabs: [['ringkasan', 'Ringkasan'], ['program', 'Per Program'], ['staf', 'Per Staf']],
+                          map: ['head', 'bar', 'ringkasan', 'ringkasan', 'program', 'staf'] }
   };
   var ICON_FILTER = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
   var ICON_PDF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>';
@@ -52,23 +55,23 @@
     var map = cfg.map;
     var kids = Array.prototype.filter.call(page.children, function(el) { return el.nodeType === 1; });
     /* Pengaman: kalau susunan halaman berbeda dari yang diharapkan, jangan diubah */
-    if (kids.length !== map.length || !kids[0].classList.contains('filter-bar')) return;
+    if (kids.length !== map.length || !kids[cfg.bar || 0].classList.contains('filter-bar')) return;
 
-    var bar = kids[0];
+    var bar = kids[cfg.bar || 0];
     var withTabs = cfg.mode === 'tabs';
     if (withTabs) {
       kids.forEach(function(el, i) {
-        if (map[i] !== 'bar') el.setAttribute('data-tab', map[i]);
+        if (map[i] !== 'bar' && map[i] !== 'head') el.setAttribute('data-tab', map[i]);
       });
     }
 
     var wrap = document.createElement('div');
     wrap.className = 'tabs-bar' + (withTabs ? '' : ' no-tabs');
-    wrap.innerHTML = (withTabs ? tabButtons(TABS) : '') +
+    wrap.innerHTML = (withTabs ? tabButtons(cfg.tabs || TABS) : '') +
       '<div class="tabs-tools">' +
         '<button type="button" class="tab-tool" data-act="filter" aria-expanded="false">' + ICON_FILTER +
           '<span>Filter</span><span class="tab-badge" hidden>0</span></button>' +
-        '<button type="button" class="tab-tool" data-act="pdf" title="Export PDF">' + ICON_PDF + '<span>PDF</span></button>' +
+        (cfg.pdf === false ? '' : '<button type="button" class="tab-tool" data-act="pdf" title="Export PDF">' + ICON_PDF + '<span>PDF</span></button>') +
       '</div>';
     page.insertBefore(wrap, bar);
     page.classList.add('has-tabs');
