@@ -1295,9 +1295,95 @@ function initAIAssistant() {
   var isOpen      = false;
   var isLoading   = false;
 
+  /* Tombol AI bisa digeser ke mana saja; posisinya diingat. Panel chat mengikuti posisi tombol. */
+  (function() {
+    var KEY = 'yai-ai-fab-pos', M = 8, G = 8;
+    var down = false, drag = false, justDragged = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    fab.style.touchAction = 'none';
+    function size() { return fab.offsetWidth || 52; }
+    function clamp(x, y) {
+      var s = size();
+      return {
+        x: Math.min(Math.max(M, x), Math.max(M, window.innerWidth - s - M)),
+        y: Math.min(Math.max(M, y), Math.max(M, window.innerHeight - s - M))
+      };
+    }
+    function layoutPanel() {
+      var fx = parseFloat(fab.style.left), fy = parseFloat(fab.style.top);
+      if (isNaN(fx) || isNaN(fy)) return;
+      var s = size(), vw = window.innerWidth, vh = window.innerHeight;
+      var w = Math.min(370, vw - 2 * M);
+      panel.style.width = w + 'px';
+      panel.style.left = Math.min(Math.max(M, fx + s - w), vw - w - M) + 'px';
+      panel.style.right = 'auto';
+      var above = fy - M - G, below = vh - (fy + s) - M - G;
+      if (above >= below) {
+        panel.style.top = 'auto';
+        panel.style.bottom = (vh - fy + G) + 'px';
+        panel.style.maxHeight = Math.min(540, above) + 'px';
+      } else {
+        panel.style.bottom = 'auto';
+        panel.style.top = (fy + s + G) + 'px';
+        panel.style.maxHeight = Math.min(540, below) + 'px';
+      }
+    }
+    function place(x, y) {
+      var p = clamp(x, y);
+      fab.style.left = p.x + 'px';
+      fab.style.top = p.y + 'px';
+      fab.style.right = 'auto';
+      fab.style.bottom = 'auto';
+      layoutPanel();
+    }
+    window._aiLayoutPanel = layoutPanel;
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') place(saved.x, saved.y);
+    } catch (e) {}
+    window.addEventListener('resize', function() {
+      var fx = parseFloat(fab.style.left), fy = parseFloat(fab.style.top);
+      if (!isNaN(fx) && !isNaN(fy)) place(fx, fy);
+    });
+    fab.addEventListener('pointerdown', function(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      var r = fab.getBoundingClientRect();
+      down = true; drag = false;
+      sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+      try { fab.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    fab.addEventListener('pointermove', function(e) {
+      if (!down) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!drag && Math.abs(dx) + Math.abs(dy) < 6) return;
+      drag = true;
+      fab.style.transition = 'none';
+      place(ox + dx, oy + dy);
+    });
+    function end(e) {
+      if (!down) return;
+      down = false;
+      fab.style.transition = '';
+      try { fab.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (drag) {
+        justDragged = true;
+        setTimeout(function() { justDragged = false; }, 0);
+        try {
+          localStorage.setItem(KEY, JSON.stringify({ x: parseFloat(fab.style.left), y: parseFloat(fab.style.top) }));
+        } catch (err) {}
+      }
+    }
+    fab.addEventListener('pointerup', end);
+    fab.addEventListener('pointercancel', end);
+    /* Setelah digeser, jangan ikut membuka/menutup panel */
+    fab.addEventListener('click', function(e) {
+      if (justDragged) { e.stopImmediatePropagation(); justDragged = false; }
+    });
+  })();
+
   function togglePanel() {
     isOpen = !isOpen;
     panel.style.display = isOpen ? 'flex' : 'none';
+    if (isOpen && window._aiLayoutPanel) window._aiLayoutPanel();
     badge.style.display = 'none';
     if (isOpen && msgArea.children.length === 0) showWelcome();
     if (isOpen) setTimeout(function() { input.focus(); }, 100);
