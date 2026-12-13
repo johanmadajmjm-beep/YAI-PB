@@ -205,11 +205,11 @@ window.dedupProgram = function(arr) {
    26 staf canonical + alias mapping
 ═══════════════════════════════════════════════ */
 
-/* 26 staf canonical */
+/* 27 staf canonical (sesuai data GSheet) */
 window.CANONICAL_STAF = [
-  'Apri','Boy','Delvi','Didi','Eni','Epin','Erika','Flori',
-  'Gen','Gusto','Jack','Jeri','Johan','Len','Misel','Nerdi',
-  'Patris','Rfl','Rik','Simon','Stanis','Stef','Tetik',
+  'Apri','Boy','Delfi','Didi','Eni','Epin','Erika','Flory',
+  'Gens','Gusto','Jack','Jeri','Johan','Len','Misel','Nerdi',
+  'Patris','Rfl','Rich','Rikar','Simon','Stanis','Stef','Tetik',
   'Veli','Vino','Yos'
 ];
 
