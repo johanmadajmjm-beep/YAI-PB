@@ -885,6 +885,8 @@ window.exportLaporanExcel = function() {
 /* Boot */
 async function boot() {
   updateTopbarDate();
+  /* Data hanya diminta server setelah login (butuh token) */
+  if (window.AUTH && window.AUTH.waitLogin) await window.AUTH.waitLogin();
   var maxRetry = 3;
   for (var i = 0; i < maxRetry; i++) {
     try {
