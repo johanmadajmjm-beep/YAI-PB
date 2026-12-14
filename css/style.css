@@ -993,3 +993,10 @@ html[data-theme="dark"] .notif-panel { box-shadow: 0 12px 40px rgba(0,0,0,.55); 
   position: absolute; left: -9999px; top: 0; width: 100%;
   height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
 }
+
+/* Laporan Singkat (tab Ringkasan) */
+.chart-grid > .lap-card{grid-column:1/-1}
+.lap-card .chart-sub{margin-bottom:10px}
+.lap-body p{margin:0 0 8px;font-size:12.5px;line-height:1.7;color:var(--text2)}
+.lap-body p:last-child{margin-bottom:0}
+.lap-body strong{color:var(--text);font-weight:700}
