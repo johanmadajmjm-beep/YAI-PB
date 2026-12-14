@@ -37,7 +37,8 @@ function navigate(page) {
     pjum:        'Data PJUM',
     wilayah:     'Cakupan Wilayah',
     analitik:    'Analisis Data',
-    laporan:     'Pusat Laporan'
+    laporan:     'Pusat Laporan',
+    tentang:     'Tentang'
   };
   var titleEl = document.getElementById('topbar-title');
   if (titleEl) titleEl.textContent = titles[page] || page;
