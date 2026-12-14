@@ -1000,3 +1000,26 @@ html[data-theme="dark"] .notif-panel { box-shadow: 0 12px 40px rgba(0,0,0,.55); 
 .lap-body p{margin:0 0 8px;font-size:12.5px;line-height:1.7;color:var(--text2)}
 .lap-body p:last-child{margin-bottom:0}
 .lap-body strong{color:var(--text);font-weight:700}
+
+/* Perbaikan: aturan .fg label dan .fg input tidak boleh mengenai isi panel multi-pilih */
+.fg .ms-panel .ms-item { font-size: 11.5px; font-weight: 400; color: var(--text); text-transform: none; letter-spacing: 0; white-space: normal; cursor: pointer; }
+.fg .ms-panel .ms-item input { min-width: 0; max-width: none; width: 14px; height: 14px; padding: 0; margin: 2px 0 0; border: none; background: transparent; box-shadow: none; }
+.fg .ms-panel .ms-search { min-width: 0; max-width: none; width: 100%; }
+
+/* Halaman Tentang */
+.about-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.about-grid > .about-wide { grid-column: 1 / -1; }
+.about-p { font-size: 13px; line-height: 1.7; color: var(--text2); margin: 0; }
+.about-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.about-list li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--row-line); font-size: 12.5px; line-height: 1.6; }
+.about-list li:last-child { border-bottom: none; }
+.about-list li b { color: var(--text); font-weight: 700; }
+.about-list li span { color: var(--text2); }
+.about-dev-row { display: flex; gap: 18px; align-items: flex-start; }
+.about-dev-list { flex: 1; min-width: 0; margin-top: 4px; }
+.about-avatar { flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; background: linear-gradient(140deg, #FB8B3C, var(--orange) 55%, var(--orange-dk)); margin-top: 10px; }
+@media (max-width: 900px) {
+  .about-grid { grid-template-columns: minmax(0, 1fr); }
+  .about-list li { grid-template-columns: 1fr; gap: 2px; }
+  .about-dev-row { flex-direction: column; }
+}
