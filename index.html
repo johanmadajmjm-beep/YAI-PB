@@ -7,7 +7,7 @@
 <title>YAI — Executive Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <script>try{if(localStorage.getItem('yai-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
-<link rel="stylesheet" href="css/style.css?v=20261214m2"/>
+<link rel="stylesheet" href="css/style.css?v=20261215a1"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -37,6 +37,7 @@
       <button class="nav-item" data-page="wilayah"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span> Cakupan Wilayah</button>
       <button class="nav-item" data-page="analitik"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span> Analisis Data</button>
       <button class="nav-item" data-page="laporan"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></span> Pusat Laporan</button>
+      <button class="nav-item" data-page="tentang"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span> Tentang</button>
     </nav>
     <div class="sidebar-quote">
       <div class="sidebar-quote-inner">
@@ -720,6 +721,79 @@
       </div>
     </div>
 
+    <!-- ════════════════════ TENTANG ════════════════════ -->
+    <div id="page-tentang" class="page">
+      <div class="page-header">
+        <div class="page-header-left">
+          <div class="ph-title">Tentang</div>
+          <div class="ph-sub">Tujuan dashboard, sumber data, cara hitung, dan pengembang</div>
+        </div>
+      </div>
+      <div class="about-grid">
+        <div class="chart-card about-wide">
+          <div class="chart-title">YAI-PB Dashboard</div>
+          <div class="chart-sub">Yayasan Ayo Indonesia</div>
+          <p class="about-p">Pusat pemantauan data program Yayasan Ayo Indonesia. Penerima manfaat, biaya kegiatan (PJUM), dan sebaran wilayah dirangkum dalam satu tempat.</p>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Halaman</div>
+          <div class="chart-sub">Isi menu di sebelah kiri</div>
+          <ul class="about-list">
+            <li><b>Beranda</b><span>Ringkasan beneficiary dan PJUM</span></li>
+            <li><b>Beneficiary</b><span>Data penerima manfaat program</span></li>
+            <li><b>PJUM</b><span>Biaya dan transaksi kegiatan</span></li>
+            <li><b>Cakupan Wilayah</b><span>Sebaran dari kabupaten sampai desa</span></li>
+            <li><b>Analisis Data</b><span>Analisis lintas program dan temuan otomatis</span></li>
+            <li><b>Pusat Laporan</b><span>Rekap yang siap diunduh</span></li>
+          </ul>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Sumber data dan cara hitung</div>
+          <div class="chart-sub">Agar angka di dashboard mudah dibaca</div>
+          <ul class="about-list">
+            <li><b>Sumber</b><span>Berkas PJUM dan Benef yang diunggah staf lewat aplikasi Uploader, lalu dirangkum otomatis. Tombol Refresh mengambil data terbaru.</span></li>
+            <li><b>PJUM</b><span>Pertanggungjawaban Uang Muka, yaitu rincian biaya kegiatan.</span></li>
+            <li><b>Beneficiary unik</b><span>Penerima dengan nama dan desa yang sama dihitung satu orang, walau tercatat di beberapa record atau program.</span></li>
+            <li><b>Tanggal tidak valid</b><span>Record tanpa tanggal valid tetap masuk total, tetapi tidak tampil di grafik tren.</span></li>
+          </ul>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Fitur</div>
+          <div class="chart-sub">Yang bisa dipakai di dashboard</div>
+          <ul class="about-list">
+            <li><b>Filter multi-pilih</b><span>Tombol Filter di tiap halaman. Beberapa pilihan bisa dicentang sekaligus.</span></li>
+            <li><b>Tema</b><span>Ganti terang atau gelap lewat tombol di bilah atas.</span></li>
+            <li><b>Ekspor</b><span>PDF atau Excel di halaman yang menyediakan tombolnya.</span></li>
+            <li><b>Asisten AI</b><span>Tombol mengambang di pojok kanan bawah setelah masuk.</span></li>
+          </ul>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Akses dan keamanan</div>
+          <div class="chart-sub">Data ini bersifat internal</div>
+          <ul class="about-list">
+            <li><b>Admin</b><span>Melihat semua program.</span></li>
+            <li><b>Koordinator</b><span>Hanya melihat program miliknya.</span></li>
+            <li><b>Ubah sandi</b><span>Lewat tombol kunci di bilah atas. Sandi lama diperlukan.</span></li>
+            <li><b>Lupa sandi</b><span>Hubungi admin untuk mengatur ulang.</span></li>
+            <li><b>Kerahasiaan</b><span>Jaga akun dan jangan bagikan sandi.</span></li>
+          </ul>
+        </div>
+        <div class="chart-card about-wide about-dev">
+          <div class="chart-title">Pengembang</div>
+          <div class="chart-sub">Perancang dan pengembang dashboard ini, beserta aplikasi Uploader</div>
+          <div class="about-dev-row">
+            <div class="about-avatar" aria-hidden="true">RJ</div>
+            <ul class="about-list about-dev-list">
+              <li><b>Nama</b><span>Rafael Johantrisno Mada</span></li>
+              <li><b>Peran</b><span>Monitoring, Evaluation, and Learning (MEL) Officer, Program BEN (Building Effective Network), SCN Manggarai</span></li>
+              <li><b>Lembaga</b><span>Yayasan Ayo Indonesia / NLR Indonesia</span></li>
+              <li><b>Lokasi</b><span>Kabupaten Manggarai, Nusa Tenggara Timur</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </main>
 </div>
 
@@ -750,7 +824,7 @@
 <script src="js/report-lib.js?v=20260723r12"></script>
 <script src="js/export.js?v=20260723r12"></script>
 <script src="js/auth.js?v=20261214m1"></script>
-<script src="js/app.js?v=20261214m1"></script>
+<script src="js/app.js?v=20261215a1"></script>
 <script src="js/dashboard.js?v=20261214m1"></script>
 <script src="js/benef.js?v=20261214m2"></script>
 <script src="js/pjum.js?v=20261214m2"></script>
