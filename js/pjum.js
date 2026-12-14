@@ -213,6 +213,54 @@ function renderPjumCharts() {
         '<span style="font-weight:700;font-size:12px">'+x[1]+'</span></div>';
     }).join('');
   }
+  renderPjumLaporan(d, byBulan, byP, byS);
+}
+
+/* Laporan Singkat tab Ringkasan — hanya dari angka pada data terfilter */
+function renderPjumLaporan(d, byBulan, byP, byS) {
+  var P=window.P;
+  var scope=lapScope([['pf-proyek',null,'Program'],['pf-staf',null,'Staf'],['pf-kode',null,'Kode'],['pf-tahun',null,'Tahun'],['pf-bulan',bulanName,'Bulan']]);
+  if(!d.length){ lapRender('pjum-lap','pch-trend',scope,['Tidak ada data PJUM pada filter yang dipilih.']); return; }
+  var total=0, progS={}, stafS={}, kodeS={}, fileS={}, tanpaTgl=0;
+  d.forEach(function(r){
+    total+=parseFloat(r[P.jumlah])||0;
+    if(r[P.proyek]) progS[r[P.proyek]]=1;
+    if(r[P.staf])   stafS[r[P.staf]]=1;
+    if(r[P.kode])   kodeS[r[P.kode]]=1;
+    if(r[P.file])   fileS[r[P.file]]=1;
+    if(!validTgl(r[P.tgl])) tanpaTgl++;
+  });
+  var paras=[];
+  paras.push('Total biaya PJUM sebesar '+lapB(fmt(total))+' dari '+lapB(lapNum(d.length))+' item pengeluaran, mencakup '+
+    lapB(lapNum(Object.keys(progS).length))+' program dan '+lapB(lapNum(Object.keys(kodeS).length))+' kode kegiatan, bersumber dari '+
+    lapB(lapNum(Object.keys(fileS).length))+' file yang diunggah oleh '+lapB(lapNum(Object.keys(stafS).length))+' staf.');
+
+  var kompMap=groupSum(d,function(r){return classifyItem(r[P.item]);},function(r){return r[P.jumlah];});
+  var kompTot=0; Object.keys(kompMap).forEach(function(k){kompTot+=kompMap[k];});
+  var kt=topN(kompMap,3);
+  if(kt.length){
+    var kp=kt.map(function(x){return lapEsc(x[0])+' ('+lapPct(x[1],kompTot)+'%)';});
+    paras.push('Komponen biaya terbesar adalah <strong>'+kp[0]+'</strong>'+(kp[1]?', diikuti '+kp[1]:'')+(kp[2]?' dan '+kp[2]:'')+'.');
+  }
+
+  var tp=[];
+  if(byP && byP[0]) tp.push('program dengan biaya terbesar adalah '+lapB(byP[0][0])+' ('+fmtShort(byP[0][1])+', '+lapPct(byP[0][1],total)+'% dari total)');
+  if(byS && byS[0]) tp.push('staf dengan biaya terbesar adalah '+lapB(byS[0][0])+' ('+fmtShort(byS[0][1])+', '+lapPct(byS[0][1],total)+'%)');
+  if(tp.length) paras.push(tp.join(' dan ').replace(/^./,function(c){return c.toUpperCase();})+'.');
+
+  if(byBulan && byBulan.length){
+    var hi=byBulan[0], lo=null;
+    byBulan.forEach(function(x){ if(x[1]>hi[1]) hi=x; if(x[1]>0 && (!lo || x[1]<lo[1])) lo=x; });
+    function bl(k){ var p=k.split('-'); return bulanFull(p[1])+' '+p[0]; }
+    var t='Pengeluaran bulanan tertinggi terjadi pada '+lapB(bl(hi[0]))+' ('+fmtShort(hi[1])+')';
+    if(lo && lo[0]!==hi[0]) t+=' dan terendah (di atas nol) pada '+lapB(bl(lo[0]))+' ('+fmtShort(lo[1])+')';
+    t+='.';
+    if(tanpaTgl>0) t+=' Sebanyak '+lapNum(tanpaTgl)+' item tidak memiliki tanggal valid sehingga tidak masuk grafik tren.';
+    paras.push(t);
+  } else if(tanpaTgl>0){
+    paras.push('Sebanyak '+lapNum(tanpaTgl)+' item tidak memiliki tanggal valid sehingga tidak masuk grafik tren.');
+  }
+  lapRender('pjum-lap','pch-trend',scope,paras);
 }
 
 function renderDonutLegendPjum(id,entries,total){
