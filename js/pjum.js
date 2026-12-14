@@ -6,6 +6,7 @@ function buildPjumPage() {
   populatePjumFilters(null);
 
   var fids = ['pf-proyek','pf-staf','pf-kode','pf-tahun','pf-bulan'];
+  msInitAll(fids);
   fids.forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('change', function() {
@@ -19,7 +20,7 @@ function buildPjumPage() {
 
   var rb = document.getElementById('pf-reset');
   if (rb) rb.addEventListener('click', function() {
-    fids.forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+    clearSel(fids);
     var c=document.getElementById('pf-cari');if(c)c.value='';
     populatePjumFilters(null);
     applyPjumFilter();
@@ -31,26 +32,24 @@ function buildPjumPage() {
 /* ── filterPjumRow: satu fungsi filter konsisten ── */
 function filterPjumRow(r, opts) {
   var P = window.P;
-  var proyekKey = opts.proyek ? normKey(opts.proyek) : '';
-  var stafKey   = opts.staf   ? normStafKey(opts.staf) : '';
+  /* Pilihan filter disiapkan sekali per opts (dipakai berulang untuk semua baris) */
+  var p = opts._p;
+  if (!p) {
+    p = opts._p = {
+      proyek: selKeys(opts.proyek, normKey), staf: selKeys(opts.staf, normStafKey),
+      kode: selKeys(opts.kode), tahun: asArr(opts.tahun), bulan: asArr(opts.bulan)
+    };
+  }
 
   if (!isProgAllowed(r[P.proyek])) return false;
-  if (proyekKey && normKey(r[P.proyek])   !== proyekKey) return false;
-  if (stafKey   && normStafKey(r[P.staf]) !== stafKey)   return false;
-  if (opts.kode && r[P.kode] !== opts.kode) return false;
+  if (p.proyek && !p.proyek[normKey(r[P.proyek])])   return false;
+  if (p.staf   && !p.staf[normStafKey(r[P.staf])])   return false;
+  if (p.kode   && !p.kode[r[P.kode]])                return false;
 
-  if (opts.tahun || opts.bulan) {
+  if (p.tahun.length || p.bulan.length) {
     var tgl = validTgl(r[P.tgl]);
-    if (opts.tahun === '__blank__') {
-      if (tgl) return false;
-    } else if (opts.tahun) {
-      if (!tgl || !tgl.startsWith(opts.tahun)) return false;
-    }
-    if (opts.bulan === '__blank__') {
-      if (tgl) return false;
-    } else if (opts.bulan) {
-      if (!tgl || tgl.slice(5,7) !== opts.bulan) return false;
-    }
+    if (!tglOk(tgl, p.tahun, 0, 4)) return false;
+    if (!tglOk(tgl, p.bulan, 5, 2)) return false;
   }
 
   if (opts.cari) {
@@ -66,11 +65,11 @@ function filterPjumRow(r, opts) {
 
 function getCurrentPjumOpts(skipField) {
   return {
-    proyek: skipField==='proyek' ? '' : v('pf-proyek'),
-    staf:   skipField==='staf'   ? '' : v('pf-staf'),
-    kode:   skipField==='kode'   ? '' : v('pf-kode'),
-    tahun:  skipField==='tahun'  ? '' : v('pf-tahun'),
-    bulan:  skipField==='bulan'  ? '' : v('pf-bulan'),
+    proyek: skipField==='proyek' ? '' : vs('pf-proyek'),
+    staf:   skipField==='staf'   ? '' : vs('pf-staf'),
+    kode:   skipField==='kode'   ? '' : vs('pf-kode'),
+    tahun:  skipField==='tahun'  ? '' : vs('pf-tahun'),
+    bulan:  skipField==='bulan'  ? '' : vs('pf-bulan'),
     cari:   ''
   };
 }
@@ -87,21 +86,18 @@ function refreshPjumFilters(skipId) {
   if (skipId !== 'pf-proyek') {
     var cur=v('pf-proyek');
     populateSel('pf-proyek', dedupProgram(getFilteredPjum('proyek').map(function(r){return r[P.proyek];})));
-    document.getElementById('pf-proyek').value=cur;
   }
 
   /* Staf */
   if (skipId !== 'pf-staf') {
     var curS=v('pf-staf');
     populateSel('pf-staf', dedupStaf(getFilteredPjum('staf').map(function(r){return r[P.staf];})));
-    document.getElementById('pf-staf').value=curS;
   }
 
   /* Kode */
   if (skipId !== 'pf-kode') {
     var curK=v('pf-kode');
     populateSel('pf-kode', uniqArr(getFilteredPjum('kode').map(function(r){return r[P.kode];})));
-    document.getElementById('pf-kode').value=curK;
   }
 
   /* Tahun */
@@ -115,7 +111,6 @@ function refreshPjumFilters(skipId) {
     var allT=Object.keys(tahunSet).sort().reverse();
     if(hasBlank) allT.push('__blank__');
     populateSel('pf-tahun',allT,function(x){return x==='__blank__'?'(Tanggal Kosong)':x;});
-    document.getElementById('pf-tahun').value=curT;
   }
 
   /* Bulan */
@@ -129,7 +124,6 @@ function refreshPjumFilters(skipId) {
     var allB=Object.keys(bulanSet).sort();
     if(hasBlankB) allB.push('__blank__');
     populateSel('pf-bulan',allB,function(x){return x==='__blank__'?'(Tanggal Kosong)':bulanName(x);});
-    document.getElementById('pf-bulan').value=curB;
   }
 }
 
@@ -346,9 +340,9 @@ window.exportPjumPDF = function() {
 
   var anomali = detectAnomalies([], d);
   var filterText = getFilterSummary([
-    {label:'Program',val:v('pf-proyek')},{label:'Staf',val:v('pf-staf')},
-    {label:'Kode',val:v('pf-kode')},{label:'Tahun',val:v('pf-tahun')},
-    {label:'Bulan',val:v('pf-bulan')?bulanName(v('pf-bulan')):''}
+    {label:'Program',val:vt('pf-proyek')},{label:'Staf',val:vt('pf-staf')},
+    {label:'Kode',val:vt('pf-kode')},{label:'Tahun',val:vt('pf-tahun')},
+    {label:'Bulan',val:vt('pf-bulan', bulanName)}
   ]);
 
   var topProg=byProg[0]||['—',0], topStaf=byStaf[0]||['—',0], topKomp=byKomp[0]||['—',0];
