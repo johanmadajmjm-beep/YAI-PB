@@ -283,6 +283,53 @@ function renderBenefCharts() {
         '<div class="dl-pct">' + (val/disabTotal*100).toFixed(1) + '% (' + val.toLocaleString() + ')</div></div>';
     }).join('');
   }
+  renderBenefLaporan(d, uniqTotal, byG, disabYa, byBulan, byKat, byProg, byDesa, byStaf);
+}
+
+/* Laporan Singkat tab Ringkasan — hanya dari angka pada data terfilter */
+function renderBenefLaporan(d, uniq, byG, disabYa, byBulan, byKat, byProg, byDesa, byStaf) {
+  var B=window.B;
+  var gLbl=function(x){return x==='L'?'Laki-laki':(x==='P'?'Perempuan':x);};
+  var scope=lapScope([['bf-proyek',null,'Program'],['bf-staf',null,'Staf'],['bf-kategori',null,'Kategori'],['bf-kab',null,'Kab/Kota'],['bf-kec',null,'Kecamatan'],['bf-disab',null,'Disabilitas'],['bf-gender',gLbl,'Jenis kelamin'],['bf-tahun',null,'Tahun'],['bf-bulan',bulanName,'Bulan']]);
+  if(!d.length){ lapRender('benef-lap','bch-trend',scope,['Tidak ada data beneficiary pada filter yang dipilih.']); return; }
+  var desaS={}, progS={}, tanpaTgl=0;
+  d.forEach(function(r){
+    if(r[B.desa]) desaS[r[B.desa]]=1;
+    if(r[B.proyek]) progS[r[B.proyek]]=1;
+    if(!validTgl(r[B.tgl])) tanpaTgl++;
+  });
+  var paras=[];
+  paras.push('Tercatat '+lapB(lapNum(uniq))+' penerima manfaat unik dari '+lapB(lapNum(d.length))+' record, tersebar di '+
+    lapB(lapNum(Object.keys(desaS).length))+' desa/kelurahan dan '+lapB(lapNum(Object.keys(progS).length))+' program.');
+
+  var gL=byG['Laki-laki']||0, gP=byG['Perempuan']||0, gT=byG['Tidak Diisi']||0, gSum=gL+gP+gT;
+  var tg='Berdasarkan jenis kelamin: laki-laki '+lapB(lapNum(gL))+' ('+lapPct(gL,uniq)+'%), perempuan '+lapB(lapNum(gP))+' ('+lapPct(gP,uniq)+'%)';
+  if(gT>0) tg+=', dan '+lapB(lapNum(gT))+' belum diisi jenis kelaminnya';
+  tg+='.';
+  if(gSum>uniq) tg+=' Jumlah per jenis kelamin ('+lapNum(gSum)+') melebihi penerima unik ('+lapNum(uniq)+') karena '+lapNum(gSum-uniq)+
+    ' penerima (nama dan desa sama) tercatat dengan isian jenis kelamin berbeda pada record yang berbeda.';
+  paras.push(tg);
+
+  paras.push(lapB(lapNum(disabYa))+' penerima ('+lapPct(disabYa,uniq)+'%) tercatat sebagai penyandang disabilitas.');
+
+  var top=[];
+  if(byKat && byKat[0])   top.push('kategori terbanyak '+lapB(byKat[0][0])+' ('+lapNum(byKat[0][1])+')');
+  if(byProg && byProg[0]) top.push('program terbanyak '+lapB(byProg[0][0])+' ('+lapNum(byProg[0][1])+')');
+  if(byDesa && byDesa[0]) top.push('desa terbanyak '+lapB(byDesa[0][0])+' ('+lapNum(byDesa[0][1])+')');
+  if(byStaf && byStaf[0]) top.push('staf dengan penerima terbanyak '+lapB(byStaf[0][0])+' ('+lapNum(byStaf[0][1])+')');
+  if(top.length) paras.push('Penerima unik terbanyak per kelompok: '+top.join('; ')+'.');
+
+  if(byBulan && byBulan.length){
+    var hi=byBulan[0];
+    byBulan.forEach(function(x){ if(x[1]>hi[1]) hi=x; });
+    var p=hi[0].split('-');
+    var t='Bulan dengan penerima unik terbanyak adalah '+lapB(bulanFull(p[1])+' '+p[0])+' ('+lapNum(hi[1])+').';
+    if(tanpaTgl>0) t+=' Sebanyak '+lapNum(tanpaTgl)+' record tidak memiliki tanggal valid sehingga tidak masuk grafik tren.';
+    paras.push(t);
+  } else if(tanpaTgl>0){
+    paras.push('Sebanyak '+lapNum(tanpaTgl)+' record tidak memiliki tanggal valid sehingga tidak masuk grafik tren.');
+  }
+  lapRender('benef-lap','bch-trend',scope,paras);
 }
 
 function renderBenefTable() {
