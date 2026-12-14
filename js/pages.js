@@ -278,7 +278,24 @@ function renderAnalitikContent(){
       x:{title:{display:true,text:'Benef Unik',color:themeColors().tick,font:{size:10}},ticks:{color:themeColors().tick,font:{size:10}},grid:{color:themeColors().grid}},
       y:{title:{display:true,text:'Biaya PJUM',color:themeColors().tick,font:{size:10}},ticks:{color:themeColors().tick,font:{size:10},callback:fmtShort},grid:{color:themeColors().grid}}
     }}});
-  if(kdCh){kdCh.options.plugins.tooltip.callbacks={label:function(ctx){var d=ctx.raw;return d.label+': '+d.x.toLocaleString()+' benef · '+fmt(d.y);}};kdCh.update();}
+  if(kdCh){
+    /* Garis median x dan y membagi 4 kuadran (plugin didaftarkan sekali) */
+    if(window.Chart && !window.__quadReg){
+      window.__quadReg=1;
+      Chart.register({id:'quadLines',afterDatasetsDraw:function(ch){
+        var o=ch.options.plugins&&ch.options.plugins.quadLines; if(!o||typeof o.x!=='number'||!ch.scales.x||!ch.scales.y) return;
+        var a=ch.chartArea,c=ch.ctx,t=themeColors(),px=ch.scales.x.getPixelForValue(o.x),py=ch.scales.y.getPixelForValue(o.y);
+        c.save(); c.setLineDash([5,4]); c.strokeStyle=t.tick; c.lineWidth=1; c.beginPath();
+        c.moveTo(px,a.top); c.lineTo(px,a.bottom); c.moveTo(a.left,py); c.lineTo(a.right,py); c.stroke(); c.setLineDash([]);
+        c.fillStyle=t.tick; c.font='10px Inter, sans-serif';
+        c.textAlign='left'; c.fillText('Jangkauan rendah, biaya tinggi: perlu evaluasi',a.left+6,a.top+12);
+        c.textAlign='right'; c.fillText('Jangkauan tinggi, biaya rendah: ideal',a.right-6,a.bottom-6);
+        c.restore();
+      }});
+    }
+    var med=function(a){var v=a.slice().sort(function(m,n){return m-n;}),h=Math.floor(v.length/2);return v.length?(v.length%2?v[h]:(v[h-1]+v[h])/2):0;};
+    kdCh.options.plugins.quadLines={x:med(scData.map(function(q){return q.x;})),y:med(scData.map(function(q){return q.y;}))};
+    kdCh.options.plugins.tooltip.callbacks={label:function(ctx){var d=ctx.raw;return d.label+': '+d.x.toLocaleString()+' benef · '+fmt(d.y);}};kdCh.update();}
 
   /* ── 2. Efisiensi Program (bar) ── */
   mkBarH('ach-efisiensi', efisi.map(function(e){return e.p;}), efisi.map(function(e){return e.r;}),
@@ -317,7 +334,7 @@ function renderAnalitikContent(){
   }
 
   /* ── 4. Rasio Gender per Program (stacked bar) ── */
-  var pl2=progList.slice(0,10);
+  var pl2=topN(progBenef,10).map(function(x){return x[0];});
   mkMultiBar('ach-gender-prog',pl2,[
     {label:'Laki-laki',data:pl2.map(function(p){return countUniqBenef(benef.filter(function(r){return r[B.proyek]===p&&r[B.gender]==='L';}));}),backgroundColor:'#4F8EF7',borderRadius:3},
     {label:'Perempuan',data:pl2.map(function(p){return countUniqBenef(benef.filter(function(r){return r[B.proyek]===p&&r[B.gender]==='P';}));}),backgroundColor:'#EF4444',borderRadius:3}
