@@ -116,7 +116,7 @@
     var rail = layout && layout.querySelector('.insight-rail');
     if (!main || !rail) return;
     var blocks = Array.prototype.filter.call(main.children, function(el) { return el.nodeType === 1; });
-    var groups = ['efisiensi', 'efisiensi', 'sebaran', 'sebaran', 'tren', 'tren'];
+    var groups = ['banding', 'efisiensi', 'efisiensi', 'sebaran', 'sebaran', 'tren', 'tren'];
     /* Pengaman: kalau susunan halaman berbeda dari yang diharapkan, jangan diubah */
     if (blocks.length !== groups.length) return;
     blocks.forEach(function(el, i) { el.setAttribute('data-tab', groups[i]); });
@@ -124,7 +124,7 @@
 
     var wrap = document.createElement('div');
     wrap.className = 'tabs-bar no-tools';
-    wrap.innerHTML = tabButtons([['efisiensi', 'Efisiensi'], ['sebaran', 'Sebaran'], ['tren', 'Tren & Kualitas'], ['insight', 'Insight']]);
+    wrap.innerHTML = tabButtons([['banding', 'Perbandingan'], ['efisiensi', 'Efisiensi'], ['sebaran', 'Sebaran'], ['tren', 'Tren & Kualitas'], ['insight', 'Insight']]);
     layout.parentNode.insertBefore(wrap, layout);
     layout.classList.add('tabbed');
     bindTabs(wrap, blocks.concat([rail]));
