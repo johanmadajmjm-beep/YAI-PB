@@ -7,18 +7,214 @@ window.v = function(id) {
   return el ? el.value.trim() : '';
 };
 
+/* ═══════════════════════════════════════════════
+   Filter multi-pilih
+   - <select> asli tetap dipakai sebagai penyimpan data (atribut multiple),
+     tampilannya diganti dropdown centang (msInit).
+   - Tidak ada yang dipilih = "Semua".
+   - vs(id) -> array nilai terpilih. Untuk <select> biasa tetap jalan.
+   ═══════════════════════════════════════════════ */
+window.asArr = function(x) { return Array.isArray(x) ? x : (x ? [x] : []); };
+
+window.vs = function(id) {
+  var el = document.getElementById(id);
+  if (!el) return [];
+  if (!el.multiple) { var x = (el.value || '').trim(); return x ? [x] : []; }
+  var out = [];
+  for (var i = 0; i < el.options.length; i++) {
+    var o = el.options[i];
+    if (o.selected && o.value !== '') out.push(o.value);
+  }
+  return out;
+};
+
+/* Teks ringkasan untuk PDF/ekspor: "A, B, C" */
+window.vt = function(id, labelFn) {
+  return window.vs(id).map(function(x) {
+    return x === '__blank__' ? '(Tanggal Kosong)' : (labelFn ? labelFn(x) : x);
+  }).join(', ');
+};
+
+/* Daftar pilihan -> peta pencarian cepat (null jika kosong = semua) */
+window.selKeys = function(arr, normFn) {
+  arr = window.asArr(arr);
+  if (!arr.length) return null;
+  var m = Object.create(null);
+  arr.forEach(function(x) { m[normFn ? normFn(x) : x] = 1; });
+  return m;
+};
+
+/* Cocokkan tanggal dengan pilihan tahun/bulan. pos,len = bagian dari yyyy-mm-dd */
+window.tglOk = function(tgl, sel, pos, len) {
+  sel = window.asArr(sel);
+  if (!sel.length) return true;
+  if (!tgl) return sel.indexOf('__blank__') >= 0;
+  return sel.indexOf(tgl.slice(pos, pos + len)) >= 0;
+};
+
+function _msEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 window.populateSel = function(id, values, labelFn) {
   var el = document.getElementById(id);
   if (!el) return;
-  var cur = el.value;
-  el.innerHTML = '<option value="">Semua</option>' +
+  var multi = !!el.multiple;
+  var keep = multi ? window.vs(id) : (el.value ? [el.value] : []);
+  el.innerHTML = (multi ? '' : '<option value="">Semua</option>') +
     values.map(function(val) {
-      return '<option value="' + val + '">' + (labelFn ? labelFn(val) : val) + '</option>';
+      return '<option value="' + _msEsc(val) + '">' + _msEsc(labelFn ? labelFn(val) : val) + '</option>';
     }).join('');
-  if (cur) {
+  if (keep.length) {
     var opts = Array.from(el.options);
-    if (opts.some(function(o) { return o.value === cur; })) el.value = cur;
+    if (multi) {
+      opts.forEach(function(o) { if (keep.indexOf(o.value) >= 0) o.selected = true; });
+    } else if (opts.some(function(o) { return o.value === keep[0]; })) {
+      el.value = keep[0];
+    }
   }
+  window.msSync(id);
+};
+
+/* ── Dropdown centang ── */
+window.msInit = function(id) {
+  var el = document.getElementById(id);
+  if (!el || el._ms) return;
+  el.multiple = true;
+  for (var i = el.options.length - 1; i >= 0; i--) {
+    if (el.options[i].value === '') el.remove(i);
+  }
+  el.style.display = 'none';
+
+  var wrap = document.createElement('div');
+  wrap.className = 'ms';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ms-btn';
+  btn.setAttribute('aria-haspopup', 'listbox');
+  btn.setAttribute('aria-expanded', 'false');
+  var panel = document.createElement('div');
+  panel.className = 'ms-panel';
+  panel.hidden = true;
+  var search = document.createElement('input');
+  search.type = 'text';
+  search.className = 'ms-search';
+  search.placeholder = 'Cari…';
+  search.autocomplete = 'off';
+  var list = document.createElement('div');
+  list.className = 'ms-list';
+  list.setAttribute('role', 'listbox');
+  var foot = document.createElement('div');
+  foot.className = 'ms-foot';
+  var clr = document.createElement('button');
+  clr.type = 'button';
+  clr.className = 'ms-clear';
+  clr.textContent = 'Bersihkan pilihan';
+  foot.appendChild(clr);
+  panel.appendChild(search);
+  panel.appendChild(list);
+  panel.appendChild(foot);
+  wrap.appendChild(btn);
+  wrap.appendChild(panel);
+  el.parentNode.insertBefore(wrap, el.nextSibling);
+  el._ms = { wrap: wrap, btn: btn, panel: panel, list: list, search: search };
+
+  function fire() { el.dispatchEvent(new Event('change', { bubbles: true })); }
+
+  function renderList() {
+    var q = search.value.trim().toLowerCase();
+    var html = '';
+    for (var k = 0; k < el.options.length; k++) {
+      var o = el.options[k];
+      var txt = o.text;
+      if (q && txt.toLowerCase().indexOf(q) < 0) continue;
+      html += '<label class="ms-item"><input type="checkbox" data-i="' + k + '"' +
+        (o.selected ? ' checked' : '') + '><span>' + _msEsc(txt) + '</span></label>';
+    }
+    list.innerHTML = html || '<div class="ms-empty">Tidak ada pilihan</div>';
+  }
+  el._ms.render = renderList;
+
+  function close() {
+    panel.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    wrap.classList.remove('open');
+  }
+  function open() {
+    document.querySelectorAll('.ms.open').forEach(function(w) {
+      if (w !== wrap && w._close) w._close();
+    });
+    search.value = '';
+    renderList();
+    panel.hidden = false;
+    wrap.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+    var r = btn.getBoundingClientRect();
+    panel.classList.toggle('ms-right', r.left + 280 > window.innerWidth);
+    search.focus();
+  }
+  wrap._close = close;
+
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (panel.hidden) open(); else close();
+  });
+  panel.addEventListener('click', function(e) { e.stopPropagation(); });
+  list.addEventListener('change', function(e) {
+    var cb = e.target;
+    if (!cb || cb.type !== 'checkbox') return;
+    var o = el.options[parseInt(cb.getAttribute('data-i'), 10)];
+    if (!o) return;
+    o.selected = cb.checked;
+    window.msSync(id, true);
+    fire();
+  });
+  search.addEventListener('input', renderList);
+  clr.addEventListener('click', function() {
+    for (var k = 0; k < el.options.length; k++) el.options[k].selected = false;
+    window.msSync(id);
+    renderList();
+    fire();
+  });
+  wrap.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { close(); btn.focus(); }
+  });
+  if (!window._msDocBound) {
+    window._msDocBound = true;
+    document.addEventListener('click', function() {
+      document.querySelectorAll('.ms.open').forEach(function(w) { if (w._close) w._close(); });
+    });
+  }
+  window.msSync(id);
+};
+
+window.msInitAll = function(ids) { window.asArr(ids).forEach(window.msInit); };
+
+/* Perbarui teks tombol (dan daftar jika sedang terbuka) */
+window.msSync = function(id, keepList) {
+  var el = document.getElementById(id);
+  if (!el || !el._ms) return;
+  var names = [];
+  for (var i = 0; i < el.options.length; i++) {
+    if (el.options[i].selected && el.options[i].value !== '') names.push(el.options[i].text);
+  }
+  var b = el._ms.btn;
+  b.textContent = names.length === 0 ? 'Semua' : (names.length === 1 ? names[0] : names.length + ' dipilih');
+  b.title = names.join(', ');
+  b.classList.toggle('has-sel', names.length > 0);
+  if (!keepList && !el._ms.panel.hidden) el._ms.render();
+};
+
+/* Kosongkan satu/lebih filter (reset) */
+window.clearSel = function(ids) {
+  window.asArr(ids).forEach(function(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (el.multiple) { for (var i = 0; i < el.options.length; i++) el.options[i].selected = false; }
+    else el.value = '';
+    window.msSync(id);
+  });
 };
 
 window.setEl = function(id, html) {
