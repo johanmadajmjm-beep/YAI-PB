@@ -556,6 +556,44 @@
       <div class="analitik-layout">
       <div class="analitik-main">
 
+      <!-- 0. Perbandingan bulan dan tahun -->
+      <div id="ach-banding">
+        <div class="filter-bar" style="margin-bottom:14px">
+          <div class="fg fg-wide"><label>Metrik</label><select id="bd-metric"><option value="benef">Benef unik</option><option value="biaya">Biaya PJUM</option><option value="rpb">Biaya per benef</option></select></div>
+          <div class="fg fg-wide"><label>Program</label><select id="bd-prog"><option value="">Semua program</option></select></div>
+        </div>
+        <div class="chart-grid g2">
+          <div class="chart-card">
+            <div class="chart-title" id="bd-yoy-title">Perbandingan Tahun ke Tahun</div>
+            <div class="chart-sub">Satu garis per tahun (maksimal 5 tahun terakhir), sumbu Jan sampai Des</div>
+            <div class="chart-wrap h260"><canvas id="ach-bd-yoy"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title" id="bd-cum-title">Kumulatif Tahun Berjalan</div>
+            <div class="chart-sub">Akumulasi sejak Januari; benef dihitung unik dalam tahun yang sama</div>
+            <div class="chart-wrap h260"><canvas id="ach-bd-cum"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-card" style="margin-bottom:14px">
+          <div class="chart-title">Perubahan Bulan ke Bulan</div>
+          <div class="chart-sub">Persentase terhadap bulan sebelumnya, 18 bulan terakhir (hijau naik, merah turun)</div>
+          <div class="chart-wrap h220"><canvas id="ach-bd-mom"></canvas></div>
+        </div>
+        <div class="chart-card" style="margin-bottom:14px">
+          <div class="chart-title">Peta Panas Bulan x Tahun</div>
+          <div class="chart-sub">Warna makin pekat berarti nilai makin tinggi</div>
+          <div id="ach-bd-heat" style="margin-top:8px"></div>
+        </div>
+        <div class="chart-card" style="margin-bottom:14px">
+          <div class="chart-title">Bandingkan Dua Tahun per Program</div>
+          <div class="filter-bar" style="margin:8px 0 12px">
+            <div class="fg fg-sm"><label>Tahun A</label><select id="bd-ya"></select></div>
+            <div class="fg fg-sm"><label>Tahun B</label><select id="bd-yb"></select></div>
+          </div>
+          <div id="ach-bd-cmp"></div>
+        </div>
+      </div>
+
       <!-- 1. Efisiensi Program -->
       <div class="chart-card" style="margin-bottom:14px">
         <div class="chart-title">Efisiensi Biaya per Beneficiary (Rp/Orang)</div>
@@ -823,8 +861,8 @@
 <script src="js/dashboard.js?v=20261214m1"></script>
 <script src="js/benef.js?v=20261215b1"></script>
 <script src="js/pjum.js?v=20261215b1"></script>
-<script src="js/pages.js?v=20261215b1"></script>
-<script src="js/tabs.js?v=20261213r2"></script>
+<script src="js/pages.js?v=20261215c1"></script>
+<script src="js/tabs.js?v=20261215c1"></script>
 <script src="js/ai-assistant.js?v=20261213r2"></script>
 </body>
 </html>
