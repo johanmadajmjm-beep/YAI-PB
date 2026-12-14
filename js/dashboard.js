@@ -58,12 +58,14 @@ function buildDashboard() {
   if (kpiBiayaEl) kpiBiayaEl.title = fmt(totalCost) + ' (angka pasti)';
   setEl('kpi-uniq',  totalRows.toLocaleString('id-ID') + ' total records');
 
-  var tahunF = v('dash-tahun'), bulanF = v('dash-bulan');
+  var tahunF = vs('dash-tahun').filter(function(x){return x!=='__blank__';});
+  var bulanF = vs('dash-bulan').filter(function(x){return x!=='__blank__';});
+  var tahunTxt = tahunF.join(', '), bulanTxt = bulanF.map(bulanName).join(', ');
   var periodLabel = '';
-  if (tahunF && tahunF !== '__blank__') {
-    periodLabel = bulanF && bulanF !== '__blank__' ? bulanName(bulanF) + ' ' + tahunF : 'Tahun ' + tahunF;
-  } else if (bulanF && bulanF !== '__blank__') {
-    periodLabel = 'Bulan ' + bulanName(bulanF);
+  if (tahunF.length) {
+    periodLabel = bulanF.length ? bulanTxt + ' ' + tahunTxt : 'Tahun ' + tahunTxt;
+  } else if (bulanF.length) {
+    periodLabel = 'Bulan ' + bulanTxt;
   }
   setEl('kpi-pjum-sub', periodLabel ? 'file · ' + periodLabel : 'file terupload');
   setEl('kpi-benef-file-sub', periodLabel ? 'file · ' + periodLabel : 'file terupload');
@@ -338,8 +340,8 @@ window.exportDashPDF = function() {
   ]);
 
   var filterText = getFilterSummary([
-    {label:'Program',val:v('dash-proyek')},{label:'Staf',val:v('dash-staf')},
-    {label:'Tahun',val:v('dash-tahun')},{label:'Bulan',val:v('dash-bulan')?bulanName(v('dash-bulan')):''}
+    {label:'Program',val:vt('dash-proyek')},{label:'Staf',val:vt('dash-staf')},
+    {label:'Tahun',val:vt('dash-tahun')},{label:'Bulan',val:vt('dash-bulan',bulanName)}
   ]);
 
   var topDesa = byDesa[0]||['—',0], topKeg = byKeg[0]||['—',0];
