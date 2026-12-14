@@ -256,6 +256,58 @@ body {
 .fg.fg-wide select, .fg.fg-wide input { min-width: 140px; max-width: 200px; }
 .fg.fg-sm select, .fg.fg-sm input   { min-width: 75px;  max-width: 100px; }
 
+/* ── Filter multi-pilih (dropdown centang) ── */
+.ms { position: relative; min-width: 95px; max-width: 160px; }
+.fg.fg-wide .ms { min-width: 140px; max-width: 200px; }
+.fg.fg-sm .ms { min-width: 75px; max-width: 100px; }
+.ms-btn {
+  width: 100%; text-align: left; position: relative;
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  padding: 6px 22px 6px 9px; border-radius: 8px; font-size: 11.5px;
+  font-family: var(--font); cursor: pointer; outline: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.ms-btn::after {
+  content: ''; position: absolute; right: 8px; top: 50%; width: 5px; height: 5px;
+  border-right: 1.5px solid var(--text3); border-bottom: 1.5px solid var(--text3);
+  transform: translateY(-70%) rotate(45deg);
+}
+.ms-btn:hover { border-color: var(--border-2); }
+.ms-btn:focus-visible, .ms.open .ms-btn { border-color: var(--orange); box-shadow: var(--ring); background: var(--card); }
+.ms-btn.has-sel { border-color: var(--orange-mid); background: var(--orange-lt); color: var(--orange-text); font-weight: 600; }
+.ms-panel {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 60;
+  width: max-content; min-width: 100%; max-width: 300px;
+  background: var(--card); border: 1px solid var(--border-2); border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(28,34,55,.16); padding: 6px;
+}
+.ms-panel[hidden] { display: none; }
+.ms-panel.ms-right { left: auto; right: 0; }
+.ms-search {
+  width: 100%; box-sizing: border-box; margin-bottom: 5px;
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px;
+  font-size: 11.5px; font-family: var(--font); background: var(--bg); color: var(--text);
+  outline: none; cursor: text;
+}
+.ms-search:focus { border-color: var(--orange); box-shadow: var(--ring); background: var(--card); }
+.ms-list { max-height: 230px; overflow-y: auto; }
+.ms-item {
+  display: flex; align-items: flex-start; gap: 7px; padding: 5px 7px; border-radius: 6px;
+  font-size: 11.5px; color: var(--text); cursor: pointer; line-height: 1.35;
+}
+.ms-item:hover { background: var(--row-hover); }
+.ms-item input { margin: 2px 0 0; flex-shrink: 0; accent-color: var(--orange); cursor: pointer; }
+.ms-item span { white-space: normal; word-break: break-word; }
+.ms-empty { padding: 8px; font-size: 11px; color: var(--text4); }
+.ms-foot { border-top: 1px solid var(--row-line); margin-top: 5px; padding-top: 5px; }
+.ms-clear {
+  width: 100%; border: none; background: transparent; color: var(--text3);
+  font-size: 11px; font-family: var(--font); padding: 5px; border-radius: 6px; cursor: pointer;
+}
+.ms-clear:hover { background: var(--row-hover); color: var(--orange-text); }
+
+
 .filter-actions { display: flex; gap: 7px; margin-left: auto; align-self: flex-end; }
 .btn-filter {
   display: flex; align-items: center; gap: 5px;
