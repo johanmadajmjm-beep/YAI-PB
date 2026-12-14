@@ -173,6 +173,7 @@ function lockProgramFilters(programs) {
         opt.parentNode.removeChild(opt);
       }
     });
+    if (window.msSync) window.msSync(id);
   });
 
   /* Setelah nilai proyek terset, paksa refresh filter halaman aktif
