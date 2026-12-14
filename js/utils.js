@@ -315,3 +315,25 @@ document.addEventListener('click', function(e) {
   th.setAttribute('data-dir', st.dir === 1 ? 'asc' : 'desc');
   if (window._sortHandlers[key]) window._sortHandlers[key]();
 });
+
+/* ── Laporan Singkat (tab Ringkasan): kartu teks otomatis dari data terfilter ── */
+function lapEsc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function lapB(x){ return '<strong>'+lapEsc(x)+'</strong>'; }
+function lapNum(n){ return (Number(n)||0).toLocaleString('id-ID'); }
+function lapPct(a,b){ return b ? (a/b*100).toFixed(1).replace('.',',') : '0'; }
+/* pairs: [[idFilter, labelFn|null, namaTampil], ...] -> "Program: A, B · Tahun: 2025" */
+function lapScope(pairs){
+  var out=[];
+  pairs.forEach(function(p){ var t=vt(p[0],p[1]); if(t) out.push(p[2]+': '+t); });
+  return out.join(' · ');
+}
+/* Buat/perbarui kartu di dalam .chart-grid yang memuat canvasId (tidak menambah anak langsung halaman) */
+function lapRender(cardId, canvasId, scope, paras){
+  var cv=document.getElementById(canvasId); if(!cv) return;
+  var grid=cv.closest('.chart-grid'); if(!grid) return;
+  var card=document.getElementById(cardId);
+  if(!card){ card=document.createElement('div'); card.id=cardId; card.className='chart-card lap-card'; grid.appendChild(card); }
+  card.innerHTML='<div class="chart-title">Laporan Singkat</div>'+
+    '<div class="chart-sub">'+lapEsc(scope||'Seluruh data')+'</div>'+
+    '<div class="lap-body">'+paras.map(function(p){return '<p>'+p+'</p>';}).join('')+'</div>';
+}
