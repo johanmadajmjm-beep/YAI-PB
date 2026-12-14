@@ -291,31 +291,21 @@ window.dedupByNormKey = function(arr, keyFn) {
 ── */
 function refreshDashFilters(skipId) {
   var P = window.P, B = window.B;
-  var curProyek = v('dash-proyek');
-  var curStaf   = v('dash-staf');
-  var curTahun  = v('dash-tahun');
-  var curBulan  = v('dash-bulan');
+  var selP = vs('dash-proyek'), selS = vs('dash-staf'), selT = vs('dash-tahun'), selB = vs('dash-bulan');
 
   /* Helper: filter data tapi SKIP satu filter tertentu */
   function getFiltered(skipField) {
-    var proyekKey = (skipField !== 'proyek' && curProyek) ? normKey(curProyek) : '';
-    var stafKey   = (skipField !== 'staf'   && curStaf)   ? normStafKey(curStaf) : '';
-    var tahun     = (skipField !== 'tahun'  && curTahun)  ? curTahun : '';
-    var bulan     = (skipField !== 'bulan'  && curBulan)  ? curBulan : '';
+    var proyekKey = (skipField !== 'proyek') ? selKeys(selP, normKey) : null;
+    var stafKey   = (skipField !== 'staf')   ? selKeys(selS, normStafKey) : null;
+    var tahun     = (skipField !== 'tahun')  ? selT : [];
+    var bulan     = (skipField !== 'bulan')  ? selB : [];
 
     function filterRow(tgl, proyek, staf) {
       if (!isProgAllowed(proyek)) return false;
-      if (proyekKey && normKey(proyek||'')   !== proyekKey) return false;
-      if (stafKey   && normStafKey(staf||'') !== stafKey)   return false;
-      /* Tanggal — semua data masuk, hanya filter jika ada pilihan */
-      if (tahun || bulan) {
-        var tglValid = validTgl(tgl);
-        if (tahun === '__blank__') { if (tglValid) return false; }
-        else if (tahun) { if (!tglValid || !tglValid.startsWith(tahun)) return false; }
-        if (bulan === '__blank__') { if (tglValid) return false; }
-        else if (bulan) { if (!tglValid || tglValid.slice(5,7) !== bulan) return false; }
-      }
-      return true;
+      if (proyekKey && !proyekKey[normKey(proyek||'')])   return false;
+      if (stafKey   && !stafKey[normStafKey(staf||'')])   return false;
+      var tv = validTgl(tgl);
+      return tglOk(tv, tahun, 0, 4) && tglOk(tv, bulan, 5, 2);
     }
 
     var fp = window.rawPjum.filter(function(r) {
@@ -332,9 +322,7 @@ function refreshDashFilters(skipId) {
     var fd = getFiltered('proyek');
     var rawProg = fd.pjum.map(function(r){return r[P.proyek];})
       .concat(fd.benef.map(function(r){return r[B.proyek];}));
-    var allProg = dedupProgram(rawProg);
-    populateSel('dash-proyek', allProg);
-    document.getElementById('dash-proyek').value = curProyek;
+    populateSel('dash-proyek', dedupProgram(rawProg));
   }
 
   /* ── Update STAF dropdown (skip filter staf) ── */
@@ -343,7 +331,6 @@ function refreshDashFilters(skipId) {
     var rawStaf = fd2.pjum.map(function(r){return r[P.staf];})
       .concat(fd2.benef.map(function(r){return r[B.staf];}));
     populateSel('dash-staf', dedupStaf(rawStaf));
-    document.getElementById('dash-staf').value = curStaf;
   }
 
   /* ── Update TAHUN dropdown (skip filter tahun) ── */
@@ -363,7 +350,6 @@ function refreshDashFilters(skipId) {
     populateSel('dash-tahun', allTahun, function(v) {
       return v === '__blank__' ? '(Tanggal Kosong)' : v;
     });
-    document.getElementById('dash-tahun').value = curTahun;
   }
 
   /* ── Update BULAN dropdown (skip filter bulan) ── */
@@ -383,18 +369,19 @@ function refreshDashFilters(skipId) {
     populateSel('dash-bulan', allBulan, function(v) {
       return v === '__blank__' ? '(Tanggal Kosong)' : bulanName(v);
     });
-    document.getElementById('dash-bulan').value = curBulan;
   }
 }
 
 /* Dashboard filter helpers */
 function populateDashFilters() {
   if (!window._dashFilterAttached) {
+    var dids = ['dash-proyek','dash-staf','dash-tahun','dash-bulan'];
+    msInitAll(dids);
     // Pertama kali: isi dropdown dari data lengkap
     refreshDashFilters(null);
 
     // Attach listener — tiap perubahan: refresh filter lain + render
-    ['dash-proyek','dash-staf','dash-tahun','dash-bulan'].forEach(function(id) {
+    dids.forEach(function(id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener('change', function() {
         refreshDashFilters(id);
@@ -408,55 +395,38 @@ function populateDashFilters() {
 }
 
 function getDashFiltered() {
-  var proyek = v('dash-proyek');
-  var staf   = v('dash-staf');
-  var tahun  = v('dash-tahun');
-  var bulan  = v('dash-bulan');
   var P = window.P, B = window.B;
+  var proyekKey = selKeys(vs('dash-proyek'), normKey);
+  var stafKey   = selKeys(vs('dash-staf'), normStafKey);
+  var tahun = vs('dash-tahun'), bulan = vs('dash-bulan');
 
-  var proyekKey = proyek ? normKey(proyek) : '';
-  var stafKey   = staf   ? normStafKey(staf) : '';
+  function ok(tgl, proyek, staf) {
+    if (!isProgAllowed(proyek)) return false;
+    if (proyekKey && !proyekKey[normKey(proyek)])   return false;
+    if (stafKey   && !stafKey[normStafKey(staf)])   return false;
+    var tv = validTgl(tgl);
+    return tglOk(tv, tahun, 0, 4) && tglOk(tv, bulan, 5, 2);
+  }
 
-  var filteredBenef = window.rawBenef.filter(function(r) {
-    if (!isProgAllowed(r[B.proyek])) return false;
-    if (proyekKey && normKey(r[B.proyek])   !== proyekKey) return false;
-    if (stafKey   && normStafKey(r[B.staf]) !== stafKey)   return false;
-    var tglValid = validTgl(r[B.tgl]);
-    if (tahun === '__blank__' && tglValid)  return false;
-    if (tahun && tahun !== '__blank__' && (!tglValid || !tglValid.startsWith(tahun))) return false;
-    if (bulan === '__blank__' && tglValid)  return false;
-    if (bulan && bulan !== '__blank__' && (!tglValid || tglValid.slice(5,7) !== bulan)) return false;
-    return true;
-  });
-
-  var filteredPjum = window.rawPjum.filter(function(r) {
-    if (!isProgAllowed(r[P.proyek])) return false;
-    if (proyekKey && normKey(r[P.proyek])   !== proyekKey) return false;
-    if (stafKey   && normStafKey(r[P.staf]) !== stafKey)   return false;
-    var tglValid = validTgl(r[P.tgl]);
-    if (tahun === '__blank__' && tglValid)  return false;
-    if (tahun && tahun !== '__blank__' && (!tglValid || !tglValid.startsWith(tahun))) return false;
-    if (bulan === '__blank__' && tglValid)  return false;
-    if (bulan && bulan !== '__blank__' && (!tglValid || tglValid.slice(5,7) !== bulan)) return false;
-    return true;
-  });
-
+  var filteredBenef = window.rawBenef.filter(function(r) { return ok(r[B.tgl], r[B.proyek], r[B.staf]); });
+  var filteredPjum  = window.rawPjum.filter(function(r)  { return ok(r[P.tgl], r[P.proyek], r[P.staf]); });
   return { benef: filteredBenef, pjum: filteredPjum };
 }
 
 function applyDashFilter() { buildDashboard(); }
 function resetDashFilter() {
-  ['dash-proyek','dash-staf','dash-tahun','dash-bulan'].forEach(function(id) {
-    var el = document.getElementById(id); if(el) el.value = '';
-  });
+  clearSel(['dash-proyek','dash-staf','dash-tahun','dash-bulan']);
+  refreshDashFilters(null);
   buildDashboard();
 }
 
 /* Laporan page — now with filters */
 function buildLaporanPage() {
+  var lids = ['lf-proyek','lf-staf','lf-tahun','lf-bulan'];
   /* Attach listeners (once) */
   if (!window._laporanFilterAttached) {
-    ['lf-proyek','lf-staf','lf-tahun','lf-bulan'].forEach(function(id) {
+    msInitAll(lids);
+    lids.forEach(function(id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener('change', function() {
         refreshLaporanFilters(id);
@@ -465,7 +435,7 @@ function buildLaporanPage() {
     });
     var rb = document.getElementById('lf-reset');
     if (rb) rb.addEventListener('click', function() {
-      ['lf-proyek','lf-staf','lf-tahun','lf-bulan'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+      clearSel(lids);
       refreshLaporanFilters(null);
       renderLaporanContent();
     });
@@ -479,33 +449,21 @@ function buildLaporanPage() {
    mengabaikan salah satu field filter — dipakai untuk cascading dropdown ── */
 function getLaporanFiltered(skipField) {
   var P = window.P, B = window.B;
-  var proyek = skipField==='proyek' ? '' : v('lf-proyek');
-  var staf   = skipField==='staf'   ? '' : v('lf-staf');
-  var tahun  = skipField==='tahun'  ? '' : v('lf-tahun');
-  var bulan  = skipField==='bulan'  ? '' : v('lf-bulan');
-  var proyekKey = proyek ? normKey(proyek) : '';
-  var stafKey   = staf   ? normStafKey(staf) : '';
+  var proyekKey = skipField==='proyek' ? null : selKeys(vs('lf-proyek'), normKey);
+  var stafKey   = skipField==='staf'   ? null : selKeys(vs('lf-staf'), normStafKey);
+  var tahun = skipField==='tahun' ? [] : vs('lf-tahun');
+  var bulan = skipField==='bulan' ? [] : vs('lf-bulan');
 
-  function matchDate(tgl) {
-    if (!tahun && !bulan) return true;
-    var t = validTgl(tgl);
-    if (tahun && (!t || !t.startsWith(tahun))) return false;
-    if (bulan && (!t || t.slice(5,7) !== bulan)) return false;
-    return true;
+  function ok(tgl, proyek, staf) {
+    if (!isProgAllowed(proyek)) return false;
+    if (proyekKey && !proyekKey[normKey(proyek)]) return false;
+    if (stafKey && !stafKey[normStafKey(staf)]) return false;
+    var tv = validTgl(tgl);
+    return tglOk(tv, tahun, 0, 4) && tglOk(tv, bulan, 5, 2);
   }
 
-  var fb = window.rawBenef.filter(function(r) {
-    if (!isProgAllowed(r[B.proyek])) return false;
-    if (proyekKey && normKey(r[B.proyek]) !== proyekKey) return false;
-    if (stafKey && normStafKey(r[B.staf]) !== stafKey) return false;
-    return matchDate(r[B.tgl]);
-  });
-  var fp = window.rawPjum.filter(function(r) {
-    if (!isProgAllowed(r[P.proyek])) return false;
-    if (proyekKey && normKey(r[P.proyek]) !== proyekKey) return false;
-    if (stafKey && normStafKey(r[P.staf]) !== stafKey) return false;
-    return matchDate(r[P.tgl]);
-  });
+  var fb = window.rawBenef.filter(function(r) { return ok(r[B.tgl], r[B.proyek], r[B.staf]); });
+  var fp = window.rawPjum.filter(function(r)  { return ok(r[P.tgl], r[P.proyek], r[P.staf]); });
   return { benef: fb, pjum: fp };
 }
 
@@ -517,44 +475,36 @@ function refreshLaporanFilters(skipId) {
 
   /* Program */
   if (skipId !== 'lf-proyek') {
-    var cur = v('lf-proyek');
     var d = getLaporanFiltered('proyek');
     populateSel('lf-proyek', dedupProgram(
       d.pjum.map(function(r){return r[P.proyek];}).concat(d.benef.map(function(r){return r[B.proyek];}))
     ));
-    document.getElementById('lf-proyek').value = cur;
   }
 
   /* Staf */
   if (skipId !== 'lf-staf') {
-    var curS = v('lf-staf');
     var dS = getLaporanFiltered('staf');
     populateSel('lf-staf', dedupStaf(
       dS.pjum.map(function(r){return r[P.staf];}).concat(dS.benef.map(function(r){return r[B.staf];}))
     ));
-    document.getElementById('lf-staf').value = curS;
   }
 
   /* Tahun */
   if (skipId !== 'lf-tahun') {
-    var curT = v('lf-tahun');
     var dT = getLaporanFiltered('tahun');
     var tahunSet = {};
     dT.pjum.forEach(function(r){var t=validTgl(r[P.tgl]);if(t)tahunSet[t.slice(0,4)]=1;});
     dT.benef.forEach(function(r){var t=validTgl(r[B.tgl]);if(t)tahunSet[t.slice(0,4)]=1;});
     populateSel('lf-tahun', Object.keys(tahunSet).sort().reverse());
-    document.getElementById('lf-tahun').value = curT;
   }
 
   /* Bulan */
   if (skipId !== 'lf-bulan') {
-    var curB = v('lf-bulan');
     var dB = getLaporanFiltered('bulan');
     var bulanSet = {};
     dB.pjum.forEach(function(r){var t=validTgl(r[P.tgl]);if(t)bulanSet[t.slice(5,7)]=1;});
     dB.benef.forEach(function(r){var t=validTgl(r[B.tgl]);if(t)bulanSet[t.slice(5,7)]=1;});
     populateSel('lf-bulan', Object.keys(bulanSet).sort(), bulanName);
-    document.getElementById('lf-bulan').value = curB;
   }
 }
 
@@ -737,8 +687,8 @@ window.exportLaporanPDF = function() {
   ]);
 
   var filterText = getFilterSummary([
-    {label:'Program',val:v('lf-proyek')},{label:'Staf',val:v('lf-staf')},
-    {label:'Tahun',val:v('lf-tahun')},{label:'Bulan',val:v('lf-bulan')?bulanName(v('lf-bulan')):''}
+    {label:'Program',val:vt('lf-proyek')},{label:'Staf',val:vt('lf-staf')},
+    {label:'Tahun',val:vt('lf-tahun')},{label:'Bulan',val:vt('lf-bulan',bulanName)}
   ]);
 
   var topProg = progRows[0]||{prog:'—',cost:0};
@@ -964,8 +914,8 @@ function _dmGroupBy(bRows, pRows, bIdx, pIdx) {
 
 function _dmFilterLabel() {
   return getFilterSummary([
-    {label:'Program', val:v('lf-proyek')}, {label:'Staf', val:v('lf-staf')},
-    {label:'Tahun', val:v('lf-tahun')}, {label:'Bulan', val:v('lf-bulan') ? bulanName(v('lf-bulan')) : ''}
+    {label:'Program', val:vt('lf-proyek')}, {label:'Staf', val:vt('lf-staf')},
+    {label:'Tahun', val:vt('lf-tahun')}, {label:'Bulan', val:vt('lf-bulan', bulanName)}
   ]);
 }
 
