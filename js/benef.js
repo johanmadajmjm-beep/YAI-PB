@@ -234,7 +234,17 @@ function renderBenefCharts() {
     '#F97316',{label:'Benef Unik'});
 
   /* Usia — unique per kategori usia */
-  var byUsia=topN(groupCountUniq(d,function(r){return r[B.katUsia]||r[B.usia]||'—';}),8);
+  /* Diurutkan menurut usia (angka pertama di label, atau kata kunci), bukan menurut jumlah */
+  var byUsia=Object.entries(groupCountUniq(d,function(r){return r[B.katUsia]||r[B.usia]||'—';}));
+  function usiaRank(lbl){
+    var s=String(lbl).toLowerCase(), m=s.match(/\d+/);
+    if(m) return parseInt(m[0],10);
+    var kw=[['bayi',1],['balita',3],['anak',8],['remaja',15],['pemuda',20],['dewasa',30],['lansia',65],['manula',65]];
+    for(var i=0;i<kw.length;i++){ if(s.indexOf(kw[i][0])>=0) return kw[i][1]; }
+    return 999;
+  }
+  byUsia.sort(function(a,b){ return usiaRank(a[0])-usiaRank(b[0]) || String(a[0]).localeCompare(String(b[0])); });
+  byUsia=byUsia.slice(0,12);
   mkBarH('bch-usia',byUsia.map(function(x){return x[0];}),byUsia.map(function(x){return x[1];}),
     '#F97316',{label:'Benef Unik'});
 
@@ -267,19 +277,25 @@ function renderBenefCharts() {
       disabTidak++;
     }
   });
-  var disabLabels = ['Disabilitas', 'Tidak/Kosong'];
-  var disabValues = [disabYa, disabTidak];
-  var disabColors = ['#F97316', '#CBD5E1'];
-  mkDonut('bch-disab', disabLabels, disabValues, disabColors);
-  setEl('disab-center-val', uniqTotal.toLocaleString());
-  setEl('disab-center-lbl', 'Total');
+  /* Ragam disabilitas: jenis disabilitas dari penerima yang tercatat berdisabilitas */
+  var dbk = disabilityBreakdown(d);
+  var dJ = dbk.jenis.slice(0, 6), dRest = 0;
+  dbk.jenis.slice(6).forEach(function(x){ dRest += x[1]; });
+  var disabLabels = dJ.map(function(x){ return x[0]; });
+  var disabValues = dJ.map(function(x){ return x[1]; });
+  if (dRest > 0) { disabLabels.push('Jenis lain'); disabValues.push(dRest); }
+  if (!disabLabels.length) { disabLabels = ['Tidak ada data disabilitas']; disabValues = [1]; }
+  mkDonut('bch-disab', disabLabels, disabValues);
+  setEl('disab-center-val', dbk.adaDisab.toLocaleString());
+  setEl('disab-center-lbl', 'Disabilitas');
   var disabLeg = document.getElementById('bch-disab-legend');
   if (disabLeg) {
-    var disabTotal = disabYa + disabTidak || 1;
+    var disabTotal = dbk.adaDisab || 1;
     disabLeg.innerHTML = disabLabels.map(function(label, i) {
-      var val = disabValues[i];
-      return '<div class="dl-item"><div class="dl-dot" style="background:' + disabColors[i] + '"></div>' +
-        '<div class="dl-name">' + label + '</div>' +
+      var val = dbk.adaDisab ? disabValues[i] : 0;
+      var col = window.donutColor ? donutColor(i, disabLabels.length) : PALETTE[i % PALETTE.length];
+      return '<div class="dl-item"><div class="dl-dot" style="background:' + col + '"></div>' +
+        '<div class="dl-name">' + lapEsc(label) + '</div>' +
         '<div class="dl-pct">' + (val/disabTotal*100).toFixed(1) + '% (' + val.toLocaleString() + ')</div></div>';
     }).join('');
   }
