@@ -3,10 +3,45 @@
 ═══════════════════════════════════════════════ */
 
 /* ══════════════════ WILAYAH ══════════════════ */
-function buildWilayahPage(){refreshWilayahFilters(null);['wf-proyek','wf-tahun'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',function(){refreshWilayahFilters(id);applyWilayahFilter();});});var rb=document.getElementById('wf-reset');if(rb)rb.addEventListener('click',function(){['wf-proyek','wf-tahun'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});refreshWilayahFilters(null);applyWilayahFilter();});applyWilayahFilter();}
-function getFilteredWilayah(sf){var B=window.B,p=sf!=='proyek'?v('wf-proyek'):'',t=sf!=='tahun'?v('wf-tahun'):'';return window.rawBenef.filter(function(r){if(!isProgAllowed(r[B.proyek]))return false;if(p&&r[B.proyek]!==p)return false;var tv=validTgl(r[B.tgl]);if(t==='__blank__'&&tv)return false;if(t&&t!=='__blank__'&&(!tv||!tv.startsWith(t)))return false;return true;});}
-function refreshWilayahFilters(si){var B=window.B;if(si!=='wf-proyek'){var c=v('wf-proyek');populateSel('wf-proyek',uniqArr(getFilteredWilayah('proyek').map(function(r){return r[B.proyek];})));document.getElementById('wf-proyek').value=c;}if(si!=='wf-tahun'){var c2=v('wf-tahun'),d2=getFilteredWilayah('tahun'),ts={},hb=false;d2.forEach(function(r){var t=validTgl(r[B.tgl]);if(t)ts[t.slice(0,4)]=1;else hb=true;});var at=Object.keys(ts).sort().reverse();if(hb)at.push('__blank__');populateSel('wf-tahun',at,function(v){return v==='__blank__'?'(Tanggal Kosong)':v;});document.getElementById('wf-tahun').value=c2;}}
-function applyWilayahFilter(){var B=window.B,p=v('wf-proyek'),t=v('wf-tahun');window.APP.wilayah.filtered=window.rawBenef.filter(function(r){if(p&&r[B.proyek]!==p)return false;var tv=validTgl(r[B.tgl]);if(t==='__blank__'&&tv)return false;if(t&&t!=='__blank__'&&(!tv||!tv.startsWith(t)))return false;return true;});window.APP.wilayah.page=0;renderWilayahAll();}
+function buildWilayahPage(){
+  var ids=['wf-proyek','wf-tahun'];
+  msInitAll(ids);
+  refreshWilayahFilters(null);
+  ids.forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',function(){refreshWilayahFilters(id);applyWilayahFilter();});});
+  var rb=document.getElementById('wf-reset');
+  if(rb)rb.addEventListener('click',function(){clearSel(ids);refreshWilayahFilters(null);applyWilayahFilter();});
+  applyWilayahFilter();
+}
+function getFilteredWilayah(sf){
+  var B=window.B,p=sf!=='proyek'?selKeys(vs('wf-proyek')):null,t=sf!=='tahun'?vs('wf-tahun'):[];
+  return window.rawBenef.filter(function(r){
+    if(!isProgAllowed(r[B.proyek]))return false;
+    if(p&&!p[r[B.proyek]])return false;
+    return tglOk(validTgl(r[B.tgl]),t,0,4);
+  });
+}
+function refreshWilayahFilters(si){
+  var B=window.B;
+  if(si!=='wf-proyek'){
+    populateSel('wf-proyek',uniqArr(getFilteredWilayah('proyek').map(function(r){return r[B.proyek];})));
+  }
+  if(si!=='wf-tahun'){
+    var d2=getFilteredWilayah('tahun'),ts={},hb=false;
+    d2.forEach(function(r){var t=validTgl(r[B.tgl]);if(t)ts[t.slice(0,4)]=1;else hb=true;});
+    var at=Object.keys(ts).sort().reverse();
+    if(hb)at.push('__blank__');
+    populateSel('wf-tahun',at,function(v){return v==='__blank__'?'(Tanggal Kosong)':v;});
+  }
+}
+function applyWilayahFilter(){
+  var B=window.B,p=selKeys(vs('wf-proyek')),t=vs('wf-tahun');
+  window.APP.wilayah.filtered=window.rawBenef.filter(function(r){
+    if(p&&!p[r[B.proyek]])return false;
+    return tglOk(validTgl(r[B.tgl]),t,0,4);
+  });
+  window.APP.wilayah.page=0;
+  renderWilayahAll();
+}
 function renderWilayahAll(){var B=window.B,d=window.APP.wilayah.filtered;var kabS={},kecS={},desaS={};d.forEach(function(r){if(r[B.kab])kabS[r[B.kab]]=1;if(r[B.kec])kecS[r[B.kec]]=1;if(r[B.desa])desaS[r[B.desa]]=1;});var ut=countUniqBenef(d);setEl('wstat-kab',Object.keys(kabS).length.toLocaleString());setEl('wstat-kec',Object.keys(kecS).length.toLocaleString());setEl('wstat-desa',Object.keys(desaS).length.toLocaleString());setEl('wstat-tot',ut.toLocaleString());
 var parokiS={},instansiS={};d.forEach(function(r){if(r[B.paroki])parokiS[r[B.paroki]]=1;if(r[B.instansi])instansiS[r[B.instansi]]=1;});
 setEl('wstat-paroki',Object.keys(parokiS).length.toLocaleString());setEl('wstat-instansi',Object.keys(instansiS).length.toLocaleString());
@@ -91,7 +126,7 @@ window.exportWilayahPDF = function() {
       kec:Object.keys(kc).length, kab:Object.keys(kb).length};
   }),'desa');
 
-  var ft = getFilterSummary([{label:'Program',val:v('wf-proyek')},{label:'Tahun',val:v('wf-tahun')}]);
+  var ft = getFilterSummary([{label:'Program',val:vt('wf-proyek')},{label:'Tahun',val:vt('wf-tahun')}]);
   var topDesa = byDesa[0]||['—',0];
   var topKab = hier[0]||{kab:'—',uniq:0,desa:0,kec:0};
 
