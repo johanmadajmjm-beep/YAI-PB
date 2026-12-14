@@ -181,10 +181,12 @@ function renderPjumCharts() {
       '#F97316',{label:'Pengeluaran',yFmt:fmtShort,noLegend:true});
   }
 
-  var byKomp=topN(groupSum(d,function(r){return classifyItem(r[P.item]);},function(r){return r[P.jumlah];}),9);
-  var kompTotal=byKomp.reduce(function(s,x){return s+x[1];},0);
-  mkDonut('pch-komponen',byKomp.map(function(x){return x[0];}),byKomp.map(function(x){return x[1];}));
-  renderDonutLegendPjum('pch-komponen-legend',byKomp,kompTotal);
+  var kompMap=groupSum(d,function(r){return classifyItem(r[P.item]);},function(r){return r[P.jumlah];});
+  var kompTotal=0; Object.keys(kompMap).forEach(function(k){kompTotal+=kompMap[k];});
+  var byKomp=topN(kompMap,9);
+  mkBarH('pch-komponen',
+    byKomp.map(function(x){return x[0]+' ('+(kompTotal?(x[1]/kompTotal*100).toFixed(1):0)+'%)';}),
+    byKomp.map(function(x){return x[1];}),'#F97316',{label:'Biaya',yFmt:fmtShort});
 
   var byP=topN(groupSum(d,function(r){return r[P.proyek];},function(r){return r[P.jumlah];}),10);
   mkBarH('pch-proyek',byP.map(function(x){return x[0];}),byP.map(function(x){return x[1];}),PALETTE[0],{label:'Biaya',yFmt:fmtShort});
