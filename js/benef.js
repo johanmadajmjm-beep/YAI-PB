@@ -6,6 +6,7 @@ function buildBenefPage() {
   populateBenefFilters(null);
 
   var fids = ['bf-proyek','bf-staf','bf-kategori','bf-kab','bf-kec','bf-disab','bf-gender','bf-tahun','bf-bulan'];
+  msInitAll(fids);
   fids.forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('change', function() {
@@ -19,7 +20,7 @@ function buildBenefPage() {
 
   var rb = document.getElementById('bf-reset');
   if (rb) rb.addEventListener('click', function() {
-    fids.forEach(function(id) { var el = document.getElementById(id); if(el) el.value = ''; });
+    clearSel(fids);
     var c = document.getElementById('bf-cari'); if(c) c.value = '';
     populateBenefFilters(null);
     applyBenefFilter();
@@ -31,31 +32,31 @@ function buildBenefPage() {
 /* ── filterBenefRow: satu fungsi filter baris, konsisten di mana saja ── */
 function filterBenefRow(r, opts) {
   var B = window.B;
-  var proyekKey = opts.proyek ? normKey(opts.proyek) : '';
-  var stafKey   = opts.staf   ? normStafKey(opts.staf) : '';
+  /* Pilihan filter disiapkan sekali per opts (dipakai berulang untuk semua baris) */
+  var p = opts._p;
+  if (!p) {
+    p = opts._p = {
+      proyek: selKeys(opts.proyek, normKey), staf: selKeys(opts.staf, normStafKey),
+      kategori: selKeys(opts.kategori), kab: selKeys(opts.kab), kec: selKeys(opts.kec),
+      disab: selKeys(opts.disab), gender: selKeys(opts.gender),
+      tahun: asArr(opts.tahun), bulan: asArr(opts.bulan)
+    };
+  }
 
   if (!isProgAllowed(r[B.proyek])) return false;
-  if (proyekKey && normKey(r[B.proyek])   !== proyekKey) return false;
-  if (stafKey   && normStafKey(r[B.staf]) !== stafKey)   return false;
-  if (opts.kategori && r[B.kategori] !== opts.kategori) return false;
-  if (opts.kab      && r[B.kab]      !== opts.kab)      return false;
-  if (opts.kec      && r[B.kec]      !== opts.kec)      return false;
-  if (opts.disab    && r[B.disab]    !== opts.disab)    return false;
-  if (opts.gender   && r[B.gender]   !== opts.gender)   return false;
+  if (p.proyek   && !p.proyek[normKey(r[B.proyek])])      return false;
+  if (p.staf     && !p.staf[normStafKey(r[B.staf])])      return false;
+  if (p.kategori && !p.kategori[r[B.kategori]]) return false;
+  if (p.kab      && !p.kab[r[B.kab]])           return false;
+  if (p.kec      && !p.kec[r[B.kec]])           return false;
+  if (p.disab    && !p.disab[r[B.disab]])       return false;
+  if (p.gender   && !p.gender[r[B.gender]])     return false;
 
-  /* Tanggal — semua data masuk (point 5), hanya filter jika dipilih */
-  if (opts.tahun || opts.bulan) {
+  /* Tanggal — semua data masuk, hanya filter jika dipilih ("__blank__" = tanggal kosong) */
+  if (p.tahun.length || p.bulan.length) {
     var tgl = validTgl(r[B.tgl]);
-    if (opts.tahun === '__blank__') {
-      if (tgl) return false; // hanya tampilkan yang blank
-    } else if (opts.tahun) {
-      if (!tgl || !tgl.startsWith(opts.tahun)) return false;
-    }
-    if (opts.bulan === '__blank__') {
-      if (tgl) return false;
-    } else if (opts.bulan) {
-      if (!tgl || tgl.slice(5,7) !== opts.bulan) return false;
-    }
+    if (!tglOk(tgl, p.tahun, 0, 4)) return false;
+    if (!tglOk(tgl, p.bulan, 5, 2)) return false;
   }
 
   if (opts.cari) {
@@ -71,15 +72,15 @@ function filterBenefRow(r, opts) {
 /* ── getCurrentBenefOpts: ambil semua nilai filter sekarang ── */
 function getCurrentBenefOpts(skipField) {
   return {
-    proyek:   skipField === 'proyek'   ? '' : v('bf-proyek'),
-    staf:     skipField === 'staf'     ? '' : v('bf-staf'),
-    kategori: skipField === 'kategori' ? '' : v('bf-kategori'),
-    kab:      skipField === 'kab'      ? '' : v('bf-kab'),
-    kec:      skipField === 'kec'      ? '' : v('bf-kec'),
-    disab:    skipField === 'disab'    ? '' : v('bf-disab'),
-    gender:   skipField === 'gender'   ? '' : v('bf-gender'),
-    tahun:    skipField === 'tahun'    ? '' : v('bf-tahun'),
-    bulan:    skipField === 'bulan'    ? '' : v('bf-bulan'),
+    proyek:   skipField === 'proyek'   ? '' : vs('bf-proyek'),
+    staf:     skipField === 'staf'     ? '' : vs('bf-staf'),
+    kategori: skipField === 'kategori' ? '' : vs('bf-kategori'),
+    kab:      skipField === 'kab'      ? '' : vs('bf-kab'),
+    kec:      skipField === 'kec'      ? '' : vs('bf-kec'),
+    disab:    skipField === 'disab'    ? '' : vs('bf-disab'),
+    gender:   skipField === 'gender'   ? '' : vs('bf-gender'),
+    tahun:    skipField === 'tahun'    ? '' : vs('bf-tahun'),
+    bulan:    skipField === 'bulan'    ? '' : vs('bf-bulan'),
     cari:     ''
   };
 }
@@ -99,7 +100,6 @@ function refreshBenefFilters(skipId) {
     var cur = v('bf-proyek');
     var d = getFilteredBenef('proyek');
     populateSel('bf-proyek', dedupProgram(d.map(function(r){return r[B.proyek];})));
-    document.getElementById('bf-proyek').value = cur;
   }
 
   /* Staf */
@@ -107,7 +107,6 @@ function refreshBenefFilters(skipId) {
     var curS = v('bf-staf');
     var dS = getFilteredBenef('staf');
     populateSel('bf-staf', dedupStaf(dS.map(function(r){return r[B.staf];})));
-    document.getElementById('bf-staf').value = curS;
   }
 
   /* Kategori, Kab, Kec, Disab — uniqArr biasa */
@@ -121,7 +120,6 @@ function refreshBenefFilters(skipId) {
     if (skipId === f.id) return;
     var cur = v(f.id);
     populateSel(f.id, uniqArr(getFilteredBenef(f.skip).map(f.fn)));
-    document.getElementById(f.id).value = cur;
   });
 
   /* Tahun */
@@ -136,7 +134,6 @@ function refreshBenefFilters(skipId) {
     var allT = Object.keys(tahunSet).sort().reverse();
     if (hasBlank) allT.push('__blank__');
     populateSel('bf-tahun', allT, function(x){ return x==='__blank__'?'(Tanggal Kosong)':x; });
-    document.getElementById('bf-tahun').value = curT;
   }
 
   /* Bulan */
@@ -151,7 +148,6 @@ function refreshBenefFilters(skipId) {
     var allB = Object.keys(bulanSet).sort();
     if (hasBlankB) allB.push('__blank__');
     populateSel('bf-bulan', allB, function(x){ return x==='__blank__'?'(Tanggal Kosong)':bulanName(x); });
-    document.getElementById('bf-bulan').value = curB;
   }
 }
 
@@ -396,11 +392,11 @@ window.exportBenefPDF = function() {
 
   var anomali = detectAnomalies(d, []);
   var filterText = getFilterSummary([
-    {label:'Program',val:v('bf-proyek')},{label:'Staf',val:v('bf-staf')},
-    {label:'Kategori',val:v('bf-kategori')},{label:'Kabupaten',val:v('bf-kab')},
-    {label:'Kecamatan',val:v('bf-kec')},{label:'Disabilitas',val:v('bf-disab')},
-    {label:'Gender',val:v('bf-gender')},{label:'Tahun',val:v('bf-tahun')},
-    {label:'Bulan',val:v('bf-bulan')?bulanName(v('bf-bulan')):''}
+    {label:'Program',val:vt('bf-proyek')},{label:'Staf',val:vt('bf-staf')},
+    {label:'Kategori',val:vt('bf-kategori')},{label:'Kabupaten',val:vt('bf-kab')},
+    {label:'Kecamatan',val:vt('bf-kec')},{label:'Disabilitas',val:vt('bf-disab')},
+    {label:'Gender',val:vt('bf-gender', function(x){return x==='L'?'Laki-laki':(x==='P'?'Perempuan':x);})},{label:'Tahun',val:vt('bf-tahun')},
+    {label:'Bulan',val:vt('bf-bulan', bulanName)}
   ]);
 
   var topKat=byKat[0]||['—',0], topDesa=byDesa[0]||['—',0], topKab=hier[0]||{kab:'—',uniq:0};
