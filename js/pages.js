@@ -685,118 +685,138 @@ window.exportAnalitikPDF = function() {
 /* ══════════════════ ANALISIS: PERBANDINGAN BULAN & TAHUN ══════════════════ */
 (function(){
   var YC=['#94A3B8','#3B82F6','#10B981','#8B5CF6','#F59E0B','#F97316'];
-  function nrm(s){return String(s||'').trim().toLowerCase();}
+  var FIDS=['abd-proyek','abd-staf','abd-tahun','abd-bulan'];
+  var MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  var INFO={
+    pjum:{fmtAx:function(v){return fmtShort(v);},fmtTip:function(v){return fmt(v);},fmtCell:function(v){return fmtShort(v);}},
+    benef:{fmtAx:function(v){return Number(v).toLocaleString('id-ID');},fmtTip:function(v){return Number(v).toLocaleString('id-ID')+' benef';},fmtCell:function(v){return Number(v).toLocaleString('id-ID');}}
+  };
   function num(v){return parseFloat(v)||0;}
   function esc(s){return window.lapEsc?lapEsc(s):String(s);}
-  function metricInfo(m){
-    if(m==='biaya') return {name:'Biaya PJUM',fmtAx:fmtShort,fmtTip:function(v){return fmt(v);},fmtCell:fmtShort};
-    if(m==='rpb') return {name:'Biaya per Benef Unik',fmtAx:fmtShort,fmtTip:function(v){return fmt(v);},fmtCell:fmtShort};
-    return {name:'Benef Unik',fmtAx:function(v){return Number(v).toLocaleString('id-ID');},fmtTip:function(v){return Number(v).toLocaleString('id-ID')+' benef';},fmtCell:function(v){return Number(v).toLocaleString('id-ID');}};
+  function nrm(s){return String(s||'').trim().toLowerCase();}
+
+  /* Pilihan filter: sistem sama dengan halaman PJUM dan Beneficiary (filterBenefRow / filterPjumRow) */
+  function optsNow(skip,only){
+    function g(id){return (skip===id||(only&&only.indexOf(id)<0))?[]:vs(id);}
+    return {proyek:g('abd-proyek'),staf:g('abd-staf'),tahun:g('abd-tahun'),bulan:g('abd-bulan'),cari:''};
   }
-  /* Satu kali lewat data: hasil per tahun x bulan (benef unik per bulan, kumulatif unik per tahun, biaya) */
-  function agg(prog){
-    var B=window.B,P=window.P,pn=nrm(prog),bs={},cost={};
-    window.rawBenef.forEach(function(r){
-      if(pn&&nrm(r[B.proyek])!==pn) return;
-      var ym=validTgl(r[B.tgl]); if(!ym) return;
-      (bs[ym]||(bs[ym]={}))[benefKey(r)]=1;
-    });
-    window.rawPjum.forEach(function(r){
-      if(pn&&nrm(r[P.proyek])!==pn) return;
-      var ym=validTgl(r[P.tgl]); if(!ym) return;
-      cost[ym]=(cost[ym]||0)+num(r[P.jumlah]);
-    });
-    var yset={};
-    Object.keys(bs).concat(Object.keys(cost)).forEach(function(k){yset[k.slice(0,4)]=1;});
-    var years=Object.keys(yset).sort(), out={years:years,y:{}};
+  /* filterXRow menyimpan cache pilihan di objek opts: buat satu objek per pemanggilan massal */
+  function rowsForFast(skip,only){
+    var ob=optsNow(skip,only), op=optsNow(skip,only);
+    return {
+      b:window.rawBenef.filter(function(r){return filterBenefRow(r,ob);}),
+      p:window.rawPjum.filter(function(r){return filterPjumRow(r,op);})
+    };
+  }
+  function refresh(skipId){
+    var B=window.B,P=window.P;
+    if(skipId!=='abd-proyek'){
+      var r1=rowsForFast('abd-proyek');
+      populateSel('abd-proyek',dedupProgram(r1.b.map(function(x){return x[B.proyek];}).concat(r1.p.map(function(x){return x[P.proyek];}))));
+    }
+    if(skipId!=='abd-staf'){
+      var r2=rowsForFast('abd-staf');
+      populateSel('abd-staf',dedupStaf(r2.b.map(function(x){return x[B.staf];}).concat(r2.p.map(function(x){return x[P.staf];}))));
+    }
+    if(skipId!=='abd-tahun'){
+      var r3=rowsForFast('abd-tahun'),ts={};
+      r3.b.forEach(function(x){var t=validTgl(x[B.tgl]);if(t)ts[t.slice(0,4)]=1;});
+      r3.p.forEach(function(x){var t=validTgl(x[P.tgl]);if(t)ts[t.slice(0,4)]=1;});
+      populateSel('abd-tahun',Object.keys(ts).sort().reverse());
+    }
+    if(skipId!=='abd-bulan'){
+      var r4=rowsForFast('abd-bulan'),bs={};
+      r4.b.forEach(function(x){var t=validTgl(x[B.tgl]);if(t)bs[t.slice(5,7)]=1;});
+      r4.p.forEach(function(x){var t=validTgl(x[P.tgl]);if(t)bs[t.slice(5,7)]=1;});
+      populateSel('abd-bulan',Object.keys(bs).sort(),function(x){return bulanName(x);});
+    }
+  }
+
+  /* Satu kali lewat data -> per tahun: benef unik per bulan dan biaya per bulan */
+  function agg(rb,rp){
+    var B=window.B,P=window.P,bs={},cost={},ys={};
+    rb.forEach(function(r){var ym=validTgl(r[B.tgl]);if(!ym)return;(bs[ym]||(bs[ym]={}))[benefKey(r)]=1;ys[ym.slice(0,4)]=1;});
+    rp.forEach(function(r){var ym=validTgl(r[P.tgl]);if(!ym)return;cost[ym]=(cost[ym]||0)+num(r[P.jumlah]);ys[ym.slice(0,4)]=1;});
+    var years=Object.keys(ys).sort(),out={years:years,y:{}};
     years.forEach(function(y){
-      var seen={},cB=0,cC=0,rows=[],last=0;
+      var d={benef:[],pjum:[],last:{benef:0,pjum:0}};
       for(var m=1;m<=12;m++){
-        var ym=y+'-'+(m<10?'0':'')+m, set=bs[ym]||{}, ks=Object.keys(set), c=cost[ym]||0;
-        ks.forEach(function(k){if(!seen[k]){seen[k]=1;cB++;}});
-        cC+=c;
-        var has=ks.length>0||c>0; if(has) last=m;
-        rows.push({b:ks.length,c:c,cb:cB,cc:cC});
+        var ym=y+'-'+(m<10?'0':'')+m,b=bs[ym]?Object.keys(bs[ym]).length:0,c=cost[ym]||0;
+        d.benef.push(b);d.pjum.push(c);
+        if(b>0)d.last.benef=m;if(c>0)d.last.pjum=m;
       }
-      out.y[y]={rows:rows,last:last};
+      out.y[y]=d;
     });
     return out;
   }
-  function pick(cell,m,cum){
-    var b=cum?cell.cb:cell.b, c=cum?cell.cc:cell.c;
-    if(m==='benef') return b>0?b:null;
-    if(m==='biaya') return c>0?c:null;
-    return (b>0&&c>0)?c/b:null;
-  }
-  function render(){
-    if(!window.rawBenef||!window.rawPjum||!document.getElementById('ach-bd-yoy')) return;
-    var m=document.getElementById('bd-metric').value, prog=document.getElementById('bd-prog').value, info=metricInfo(m);
-    var a=agg(prog), years=a.years.slice(-5);
-    var MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-    function ds(cum){
-      return years.map(function(y,i){
-        var col=YC[YC.length-years.length+i], d=a.y[y], isLast=i===years.length-1;
-        return {label:y,data:d.rows.map(function(c,k){return (k+1<=d.last)?pick(c,m,cum):null;}),borderColor:col,backgroundColor:col,
-          borderWidth:isLast?3:2,pointRadius:isLast?3:2,tension:.2,spanGaps:true,fill:false};
-      });
-    }
-    var ex={yFmt:info.fmtAx,tooltipFmt:info.fmtTip};
-    mkChart('ach-bd-yoy','line',MON,ds(false),ex);
-    mkChart('ach-bd-cum','line',MON,ds(true),ex);
-    var t1=document.getElementById('bd-yoy-title'), t2=document.getElementById('bd-cum-title');
-    if(t1) t1.textContent=info.name+': Perbandingan Tahun ke Tahun';
-    if(t2) t2.textContent=info.name+': Kumulatif Tahun Berjalan';
+  function val(a,y,metric,k){var d=a.y[y];return (k+1<=d.last[metric]&&d[metric][k]>0)?d[metric][k]:null;}
 
-    /* Perubahan bulan ke bulan (urut waktu, 18 titik terakhir) */
+  function lineChart(id,a,metric){
+    var years=a.years.slice(-5),info=INFO[metric];
+    var ds=years.map(function(y,i){
+      var col=YC[YC.length-years.length+i],isLast=i===years.length-1;
+      return {label:y,data:MON.map(function(_,k){return val(a,y,metric,k);}),borderColor:col,backgroundColor:col,
+        borderWidth:isLast?3:2,pointRadius:isLast?3:2,tension:.2,spanGaps:true,fill:false};
+    });
+    mkChart(id,'line',MON,ds,{yFmt:info.fmtAx,tooltipFmt:info.fmtTip});
+  }
+  function momChart(id,a,metric){
     var seq=[];
-    a.years.forEach(function(y){var d=a.y[y];for(var k=0;k<d.last;k++){seq.push({l:MON[k]+"'"+y.slice(2),v:pick(d.rows[k],m,false)});}});
+    a.years.forEach(function(y){for(var k=0;k<a.y[y].last[metric];k++){seq.push({l:MON[k]+"'"+y.slice(2),v:val(a,y,metric,k)});}});
     var chg=[];
     for(var i=1;i<seq.length;i++){var p=seq[i-1].v,c=seq[i].v;chg.push({l:seq[i].l,v:(p&&c!==null)?(c-p)/p*100:null});}
     chg=chg.slice(-18);
-    mkChart('ach-bd-mom','bar',chg.map(function(x){return x.l;}),[{label:'Perubahan',data:chg.map(function(x){return x.v===null?null:Math.round(x.v*10)/10;}),
+    mkChart(id,'bar',chg.map(function(x){return x.l;}),[{label:'Perubahan',data:chg.map(function(x){return x.v===null?null:Math.round(x.v*10)/10;}),
       backgroundColor:chg.map(function(x){return x.v===null?'#CBD5E1':(x.v>=0?'#10B981':'#EF4444');}),borderRadius:3}],
       {noLegend:true,yFmt:function(v){return v+'%';},tooltipFmt:function(v){return (v>0?'+':'')+v+'%';}});
-
-    /* Heatmap bulan x tahun */
-    var hm=document.getElementById('ach-bd-heat');
-    if(hm){
-      var mx=0;
-      a.years.forEach(function(y){a.y[y].rows.forEach(function(c,k){var v=(k+1<=a.y[y].last)?pick(c,m,false):null;if(v&&v>mx)mx=v;});});
-      var h='<div class="tbl-scroll"><table class="data-table ct-table"><thead><tr><th>Tahun</th>'+MON.map(function(x){return '<th class="num">'+x+'</th>';}).join('')+'</tr></thead><tbody>';
-      a.years.forEach(function(y){
-        h+='<tr><td><strong>'+y+'</strong></td>';
-        a.y[y].rows.forEach(function(c,k){
-          var v=(k+1<=a.y[y].last)?pick(c,m,false):null;
-          h+='<td class="num"'+(v?' style="background:rgba(249,115,22,'+Math.max(.12,v/mx).toFixed(2)+')"':'')+'>'+(v?info.fmtCell(v):'')+'</td>';
-        });
-        h+='</tr>';
-      });
-      hm.innerHTML=h+'</tbody></table></div>';
-    }
+  }
+  function heat(elId,a,metric){
+    var el=document.getElementById(elId);if(!el)return;
+    var info=INFO[metric],mx=0;
+    a.years.forEach(function(y){for(var k=0;k<12;k++){var v=val(a,y,metric,k);if(v&&v>mx)mx=v;}});
+    if(!a.years.length){el.innerHTML='<div class="ph-sub" style="padding:12px 0">Tidak ada data pada filter ini.</div>';return;}
+    var h='<div class="tbl-scroll"><table class="data-table ct-table"><thead><tr><th>Tahun</th>'+MON.map(function(x){return '<th class="num">'+x+'</th>';}).join('')+'</tr></thead><tbody>';
+    a.years.forEach(function(y){
+      h+='<tr><td><strong>'+y+'</strong></td>';
+      for(var k=0;k<12;k++){
+        var v=val(a,y,metric,k);
+        h+='<td class="num"'+(v?' style="background:rgba(249,115,22,'+Math.max(.12,v/mx).toFixed(2)+')"':'')+'>'+(v?info.fmtCell(v):'')+'</td>';
+      }
+      h+='</tr>';
+    });
+    el.innerHTML=h+'</tbody></table></div>';
+  }
+  function render(){
+    if(!window.rawBenef||!window.rawPjum||!document.getElementById('ach-bd-pjum')) return;
+    var r=rowsForFast(null),a=agg(r.b,r.p);
+    lineChart('ach-bd-pjum',a,'pjum');lineChart('ach-bd-benef',a,'benef');
+    momChart('ach-bd-mom-pjum',a,'pjum');momChart('ach-bd-mom-benef',a,'benef');
+    heat('ach-bd-heat-pjum',a,'pjum');heat('ach-bd-heat-benef',a,'benef');
     renderCompare();
   }
 
-  /* Bandingkan dua tahun per program */
+  /* Bandingkan dua tahun per program (mengikuti filter Program dan Staf) */
   function renderCompare(){
-    var el=document.getElementById('ach-bd-cmp'); if(!el) return;
-    var B=window.B,P=window.P,yA=document.getElementById('bd-ya').value, yB=document.getElementById('bd-yb').value;
+    var el=document.getElementById('ach-bd-cmp');if(!el)return;
+    var B=window.B,P=window.P,yA=document.getElementById('bd-ya').value,yB=document.getElementById('bd-yb').value;
+    var r=rowsForFast(null,['abd-proyek','abd-staf']);
     var per={},tot={A:{},B:{}},cA=0,cB=0;
     function bucket(y){return y===yA?'A':(y===yB?'B':null);}
-    window.rawBenef.forEach(function(r){
-      var ym=validTgl(r[B.tgl]); if(!ym) return; var bk=bucket(ym.slice(0,4)); if(!bk) return;
-      var key=nrm(r[B.proyek]); if(!key) return;
-      var o=per[key]||(per[key]={n:r[B.proyek],bA:{},bB:{},cA:0,cB:0});
-      o['b'+bk][benefKey(r)]=1; tot[bk][benefKey(r)]=1;
+    r.b.forEach(function(x){
+      var ym=validTgl(x[B.tgl]);if(!ym)return;var bk=bucket(ym.slice(0,4));if(!bk)return;
+      var key=nrm(x[B.proyek]);if(!key)return;
+      var o=per[key]||(per[key]={n:x[B.proyek],bA:{},bB:{},cA:0,cB:0});
+      o['b'+bk][benefKey(x)]=1;tot[bk][benefKey(x)]=1;
     });
-    window.rawPjum.forEach(function(r){
-      var ym=validTgl(r[P.tgl]); if(!ym) return; var bk=bucket(ym.slice(0,4)); if(!bk) return;
-      var key=nrm(r[P.proyek]); if(!key) return;
-      var o=per[key]||(per[key]={n:r[P.proyek],bA:{},bB:{},cA:0,cB:0});
-      var v=num(r[P.jumlah]); o['c'+bk]+=v; if(bk==='A')cA+=v;else cB+=v;
+    r.p.forEach(function(x){
+      var ym=validTgl(x[P.tgl]);if(!ym)return;var bk=bucket(ym.slice(0,4));if(!bk)return;
+      var key=nrm(x[P.proyek]);if(!key)return;
+      var o=per[key]||(per[key]={n:x[P.proyek],bA:{},bB:{},cA:0,cB:0});
+      var v=num(x[P.jumlah]);o['c'+bk]+=v;if(bk==='A')cA+=v;else cB+=v;
     });
     function pct(a,b){return a>0?(b-a)/a*100:null;}
     function cell(p){
-      if(p===null) return '<td class="num">—</td>';
+      if(p===null)return '<td class="num">—</td>';
       return '<td class="num" style="color:var('+(p>=0?'--green-text':'--red-text')+');font-weight:600">'+(p>=0?'+':'')+p.toFixed(1)+'%</td>';
     }
     var rows=Object.keys(per).map(function(k){var o=per[k];return {n:o.n,bA:Object.keys(o.bA).length,bB:Object.keys(o.bB).length,cA:o.cA,cB:o.cB};})
@@ -818,22 +838,24 @@ window.exportAnalitikPDF = function() {
   }
 
   window.renderBanding=function(){
-    if(!window.rawBenef||!window.rawPjum||!document.getElementById('bd-metric')) return;
-    var ps=document.getElementById('bd-prog');
-    if(!ps.getAttribute('data-filled')){
-      var names={},B=window.B;
-      window.rawBenef.forEach(function(r){var k=nrm(r[B.proyek]);if(k&&!names[k])names[k]=r[B.proyek];});
-      Object.keys(names).sort().forEach(function(k){var o=document.createElement('option');o.value=names[k];o.textContent=names[k];ps.appendChild(o);});
-      ps.setAttribute('data-filled','1');
+    if(!window.rawBenef||!window.rawPjum||!document.getElementById('abd-proyek')) return;
+    var first=!document.getElementById('abd-proyek')._ms;
+    if(first){
+      msInitAll(FIDS);
+      FIDS.forEach(function(id){document.getElementById(id).addEventListener('change',function(){refresh(id);render();});});
+      var rb=document.getElementById('abd-reset');
+      if(rb)rb.addEventListener('click',function(){clearSel(FIDS);refresh(null);render();});
     }
-    var all=agg('').years, ya=document.getElementById('bd-ya'), yb=document.getElementById('bd-yb');
-    if(!ya.getAttribute('data-filled')){
-      all.forEach(function(y){[ya,yb].forEach(function(s){var o=document.createElement('option');o.value=y;o.textContent=y;s.appendChild(o);});});
-      yb.value=all[all.length-1]||''; ya.value=all.length>1?all[all.length-2]:(all[0]||'');
-      ya.setAttribute('data-filled','1');
-      ['bd-metric','bd-prog'].forEach(function(id){document.getElementById(id).addEventListener('change',render);});
-      [ya,yb].forEach(function(s){s.addEventListener('change',renderCompare);});
-    }
+    refresh(null);
+    /* Pilihan tahun A/B: semua tahun yang ada di data (tidak terpengaruh filter tahun) */
+    var ya=document.getElementById('bd-ya'),yb=document.getElementById('bd-yb'),ys={};
+    window.rawBenef.forEach(function(x){var t=validTgl(x[window.B.tgl]);if(t)ys[t.slice(0,4)]=1;});
+    window.rawPjum.forEach(function(x){var t=validTgl(x[window.P.tgl]);if(t)ys[t.slice(0,4)]=1;});
+    var all=Object.keys(ys).sort(),curA=ya.value,curB=yb.value;
+    [ya,yb].forEach(function(s){s.innerHTML=all.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('');});
+    yb.value=all.indexOf(curB)>=0?curB:(all[all.length-1]||'');
+    ya.value=all.indexOf(curA)>=0?curA:(all.length>1?all[all.length-2]:(all[0]||''));
+    if(!ya._bd){ya._bd=1;[ya,yb].forEach(function(s){s.addEventListener('change',renderCompare);});}
     render();
   };
 })();
