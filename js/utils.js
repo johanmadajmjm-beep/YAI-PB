@@ -125,12 +125,17 @@ window.msInit = function(id) {
   function renderList() {
     var q = search.value.trim().toLowerCase();
     var html = '';
+    /* Belum ada pilihan = Semua: tampilkan semua item tercentang */
+    var noneSel = true;
+    for (var k0 = 0; k0 < el.options.length; k0++) {
+      if (el.options[k0].value !== '' && el.options[k0].selected) { noneSel = false; break; }
+    }
     for (var k = 0; k < el.options.length; k++) {
       var o = el.options[k];
       var txt = o.text;
       if (q && txt.toLowerCase().indexOf(q) < 0) continue;
       html += '<label class="ms-item"><input type="checkbox" data-i="' + k + '"' +
-        (o.selected ? ' checked' : '') + '><span>' + _msEsc(txt) + '</span></label>';
+        ((o.selected || (noneSel && o.value !== '')) ? ' checked' : '') + '><span>' + _msEsc(txt) + '</span></label>';
     }
     list.innerHTML = html || '<div class="ms-empty">Tidak ada pilihan</div>';
   }
@@ -166,7 +171,20 @@ window.msInit = function(id) {
     if (!cb || cb.type !== 'checkbox') return;
     var o = el.options[parseInt(cb.getAttribute('data-i'), 10)];
     if (!o) return;
-    o.selected = cb.checked;
+    var real = [];
+    for (var r = 0; r < el.options.length; r++) { if (el.options[r].value !== '') real.push(el.options[r]); }
+    var anySel = real.some(function(x) { return x.selected; });
+    if (!anySel && !cb.checked) {
+      /* Tampilan 'semua tercentang' lalu satu di-uncheck: pilih semua kecuali item itu */
+      real.forEach(function(x) { x.selected = true; });
+      o.selected = false;
+    } else {
+      o.selected = cb.checked;
+    }
+    /* Semua terpilih = sama dengan Semua (kosongkan pilihan) */
+    if (real.length && real.every(function(x) { return x.selected; })) {
+      real.forEach(function(x) { x.selected = false; });
+    }
     window.msSync(id, true);
     fire();
   });
