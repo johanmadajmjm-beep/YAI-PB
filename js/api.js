@@ -149,6 +149,23 @@ window.parseJumlah = function(v) {
   return isFinite(n) ? (neg ? -n : n) : 0;
 };
 
+/* ─── cache terkompres ───
+   Data mentah ±10–15 MB melebihi batas sessionStorage (±5 MB), sehingga cache lama gagal diam-diam.
+   Disimpan gzip+base64 (±1,5 MB). Tetap di sessionStorage: hilang saat tab ditutup, dan dihapus saat logout. */
+async function gzToB64(str) {
+  var cs = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));
+  var bytes = new Uint8Array(await new Response(cs).arrayBuffer());
+  var bin = '', CH = 0x8000;
+  for (var i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return btoa(bin);
+}
+async function b64ToGunzipText(b64) {
+  var bin = atob(b64), n = bin.length, bytes = new Uint8Array(n);
+  for (var i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+  var ds = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(ds).text();
+}
+
 /* ─── fetch ─── */
 async function fetchRawData(force) {
   force = force || false;
@@ -158,7 +175,7 @@ async function fetchRawData(force) {
       if (Date.now() < ttl) {
         var cached = sessionStorage.getItem(CACHE_KEY);
         if (cached) {
-          var dc = JSON.parse(cached);
+          var dc = JSON.parse(cached.indexOf('gz:') === 0 ? await b64ToGunzipText(cached.slice(3)) : cached);
           window.rawPjum  = dc.pjum  || [];
           window.rawBenef = dc.benef || [];
           window._rawPjumAll = window.rawPjum; window._rawBenefAll = window.rawBenef;
@@ -233,9 +250,21 @@ async function fetchRawData(force) {
   window._rawPjumAll = window.rawPjum; window._rawBenefAll = window.rawBenef;
   window.applyRoleToRaw();
 
+  var tulisCache = function(str) {
+    try {
+      sessionStorage.setItem(CACHE_KEY, str);
+      sessionStorage.setItem(CACHE_KEY_TTL, String(Date.now() + CACHE_TTL_MS));
+    } catch(e) {
+      try { sessionStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY_TTL); } catch(e2) {}
+    }
+  };
   try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ pjum: pjum, benef: benef }));
-    sessionStorage.setItem(CACHE_KEY_TTL, String(Date.now() + CACHE_TTL_MS));
+    var jsonStr = JSON.stringify({ pjum: pjum, benef: benef });
+    if (typeof CompressionStream === 'function') {
+      gzToB64(jsonStr).then(function(z) { tulisCache('gz:' + z); }).catch(function() {});
+    } else {
+      tulisCache(jsonStr);
+    }
   } catch(e) {}
 
   return { fromCache: false };
