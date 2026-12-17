@@ -71,6 +71,15 @@ function normPlace(val) { return normText(val); }
    Aturan: token setelah "-" tetap uppercase jika semua kapital (singkatan)
 ─── */
 function normProgram(val) {
+  var r = _normProgramRaw(val);
+  /* Pakai nama resmi dari CANONICAL_PROGRAMS bila ada (mis. 'Schmitz (STUNTING)', 'Sch/svd (KESWA RAHUT)') */
+  if (r && window.PROG_CANONICAL_MAP) {
+    var k = r.toLowerCase().replace(/\s*-\s*/g, '-').replace(/\s*\(\s*/g, '(').replace(/\s*\)\s*/g, ')').replace(/\s+/g, ' ').trim();
+    if (window.PROG_CANONICAL_MAP[k]) return window.PROG_CANONICAL_MAP[k];
+  }
+  return r;
+}
+function _normProgramRaw(val) {
   var s = sanitizeStr(val);
   if (!s) return '';
   s = s.replace(/\s+/g, ' ').trim();
