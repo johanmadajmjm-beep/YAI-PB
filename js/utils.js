@@ -135,7 +135,7 @@ window.msInit = function(id) {
       var txt = o.text;
       if (q && txt.toLowerCase().indexOf(q) < 0) continue;
       html += '<label class="ms-item"><input type="checkbox" data-i="' + k + '"' +
-        ((o.selected || (noneSel && o.value !== '')) ? ' checked' : '') + '><span>' + _msEsc(txt) + '</span></label>';
+        ((o.selected || (noneSel && !el._msNone && o.value !== '')) ? ' checked' : '') + '><span>' + _msEsc(txt) + '</span></label>';
     }
     list.innerHTML = html || '<div class="ms-empty">Tidak ada pilihan</div>';
   }
@@ -151,6 +151,7 @@ window.msInit = function(id) {
       if (w !== wrap && w._close) w._close();
     });
     search.value = '';
+    el._msNone = false;
     renderList();
     panel.hidden = false;
     wrap.classList.add('open');
@@ -181,9 +182,13 @@ window.msInit = function(id) {
     } else {
       o.selected = cb.checked;
     }
-    /* Semua terpilih = sama dengan Semua (kosongkan pilihan) */
+    /* Semua terpilih = sama dengan Semua (kosongkan pilihan, tampil tercentang semua) */
     if (real.length && real.every(function(x) { return x.selected; })) {
       real.forEach(function(x) { x.selected = false; });
+      el._msNone = false;
+    } else {
+      /* Tidak ada yang terpilih setelah uncheck terakhir: tampil tanpa centang */
+      el._msNone = !real.some(function(x) { return x.selected; });
     }
     window.msSync(id, true);
     fire();
@@ -191,6 +196,7 @@ window.msInit = function(id) {
   search.addEventListener('input', renderList);
   clr.addEventListener('click', function() {
     for (var k = 0; k < el.options.length; k++) el.options[k].selected = false;
+    el._msNone = true; /* Bersihkan: hilangkan semua centang */
     window.msSync(id);
     renderList();
     fire();
