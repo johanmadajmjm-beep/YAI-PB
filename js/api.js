@@ -73,20 +73,19 @@ function normPlace(val) { return normText(val); }
 function normProgram(val) {
   var s = sanitizeStr(val);
   if (!s) return '';
-  // Ganti multiple spaces
   s = s.replace(/\s+/g, ' ').trim();
-  // Split by " - " untuk handle "Ayo - JPM"
   var parts = s.split(/\s*-\s*/);
-  return parts.map(function(part, i) {
-    // Cek apakah part ini adalah singkatan (semua huruf kapital, no space)
-    var words = part.trim().split(/\s+/);
-    return words.map(function(w) {
+  return parts.map(function(part) {
+    return part.trim().split(/\s+/).map(function(w) {
       if (!w) return w;
-      // Pertahankan singkatan ALL-CAPS (NLR, JPM, VCA, MPIG, dll) — max 6 char
-      if (w.length <= 6 && w === w.toUpperCase() && /^[A-Z0-9]+$/.test(w)) return w;
-      // Pertahankan jika ada angka mixed
-      if (/\d/.test(w)) return w;
-      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+      /* proses per token huruf/angka, supaya "(BEN)" dan "SVD/SDW" tetap singkatan */
+      return w.replace(/[A-Za-z0-9]+/g, function(t) {
+        if (t.toUpperCase() === 'AYO') return 'Ayo';                              /* "AYO" dan "Ayo" jadi satu */
+        if (t.length <= 6 && t === t.toUpperCase() && /^[A-Z0-9]+$/.test(t)) return t; /* singkatan: NLR, BEN, KUBIK, JPM */
+        if (/\d/.test(t)) return t;
+        if (/[a-z]/.test(t) && /[A-Z]/.test(t.slice(1))) return t;                /* campuran huruf: IrishAid, PolishAid */
+        return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+      });
     }).join(' ');
   }).join(' - ');
 }
@@ -203,7 +202,10 @@ async function fetchRawData(force) {
   if (d && d.error) throw new Error(d.error);
 
   /* ── Sanitize & normalize PJUM ── */
-  var pjum = d.pjum || [];
+  /* buang baris judul kolom yang nyasar di tengah data (Proyek = "Proyek") */
+  var pjum = (d.pjum || []).filter(function(row) {
+    return String(row[window.P.proyek] || '').trim().toLowerCase() !== 'proyek';
+  });
   pjum.forEach(function(row) {
     row[window.P.kode]     = sanitizeStr(row[window.P.kode]);
     row[window.P.proyek]   = normProgram(row[window.P.proyek]);
