@@ -178,7 +178,7 @@ function renderPjumKelompok(d,total) {
   var ids={'Biaya Staf Bulanan':'pkel-staf','Biaya Kegiatan':'pkel-keg','Biaya Kantor & Umum':'pkel-kantor'};
   Object.keys(ids).forEach(function(k){
     var v=s[k]||0;
-    setCard(ids[k],fmtShort(v),(total?(v/total*100).toFixed(1):'0.0')+'% dari total · '+fmt(v));
+    setCard(ids[k],fmtShort(v),(total?(v/total*100).toFixed(1):'0.0')+'% dari total');
   });
 }
 
