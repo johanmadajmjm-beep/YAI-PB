@@ -295,7 +295,7 @@ function injectLoginUI() {
     'background:radial-gradient(800px 520px at 6% 0%,rgba(132,36,36,.32),transparent 62%),',
     'radial-gradient(900px 600px at 100% 100%,rgba(36,108,132,.42),transparent 60%),',
     'linear-gradient(165deg,#061A25 0%,#0A2D3F 55%,#0C3C54 100%);',
-    'display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;padding:0;font-family:inherit;}',
+    'display:grid;grid-template-columns:minmax(0,580px) minmax(0,420px);justify-content:center;column-gap:clamp(28px,6vw,96px);align-items:center;padding:0 24px;font-family:inherit;}',
     '#yai-login-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;}',
     '#yai-login-bg .lgb{position:absolute;border-radius:50%;filter:blur(70px);will-change:transform;}',
     '#yai-login-bg .lgb1{width:420px;height:420px;background:#246C84;opacity:.32;top:-120px;right:-80px;animation:yaiD1 18s ease-in-out infinite;}',
@@ -315,7 +315,7 @@ function injectLoginUI() {
     'display:flex;align-items:center;gap:7px;}',
     '#yai-login-tag .dot{width:6px;height:6px;border-radius:50%;background:#842424;box-shadow:0 0 8px #d04a4a;}',
 
-    '#yai-login-hero{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;padding:48px clamp(26px,5vw,72px);color:#fff;}',
+    '#yai-login-hero{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;padding:48px 0;color:#fff;}',
     '#yai-login-hero .lgh-in{max-width:580px;display:flex;flex-direction:column;gap:20px;}',
     '#yai-login-hero .lgh-in>*{animation:yaiRise .6s cubic-bezier(.22,.9,.35,1) both;}',
     '#yai-login-hero .lgh-in>*:nth-child(1){animation-delay:.05s}#yai-login-hero .lgh-in>*:nth-child(2){animation-delay:.12s}#yai-login-hero .lgh-in>*:nth-child(3){animation-delay:.19s}#yai-login-hero .lgh-in>*:nth-child(4){animation-delay:.26s}#yai-login-hero .lgh-in>*:nth-child(5){animation-delay:.33s}',
@@ -335,7 +335,7 @@ function injectLoginUI() {
     '.lgh-box ol{list-style:none;counter-reset:lgh;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;}',
     '.lgh-box li{counter-increment:lgh;display:flex;gap:10px;font-size:13px;line-height:1.5;color:rgba(255,255,255,.93);}',
     '.lgh-box li::before{content:counter(lgh);flex:none;width:22px;height:22px;border-radius:7px;background:#842424;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;}',
-    '#yai-login-card{position:relative;z-index:1;width:calc(100% - 56px);max-width:420px;box-sizing:border-box;justify-self:center;margin:32px 28px;',
+    '#yai-login-card{position:relative;z-index:1;width:100%;max-width:420px;box-sizing:border-box;justify-self:stretch;margin:32px 0;',
     'background:rgba(7,34,47,.74);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);',
     'border:1px solid rgba(127,208,220,.22);border-radius:20px;padding:38px 34px;',
     'box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 60px rgba(36,108,132,.2);',
@@ -362,7 +362,8 @@ function injectLoginUI() {
     '#yai-login-logo h1{font-size:22px;font-weight:800;color:#fff;margin:0 0 4px;letter-spacing:-.3px;}',
     '#yai-login-logo p{font-size:13px;color:#8FB4BF;margin:0;}',
 
-    '#yai-login-card .field{margin-bottom:16px;}',
+    '#yai-login-form{display:contents;}',
+'#yai-login-card .field{margin-bottom:16px;}',
     '#yai-login-card label{display:block;font-size:11.5px;font-weight:700;',
     'color:#8FB4BF;margin-bottom:6px;letter-spacing:.8px;text-transform:uppercase;transition:color .18s;}',
     '#yai-login-card .field:focus-within label{color:#7FD0DC;}',
@@ -408,7 +409,7 @@ function injectLoginUI() {
     '#yai-login-contact a svg{width:16px;height:16px;flex:none;}',
     '#yai-login-contact a.wa svg{fill:#5CC3D2;}',
     '#yai-login-contact a.ml svg{fill:none;stroke:#5CC3D2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}',
-    '@media (max-width:900px){#yai-login-overlay{display:block;}#yai-login-hero{padding:56px 22px 8px;}#yai-login-card{margin:22px auto 90px;width:calc(100% - 32px);}}',
+    '@media (max-width:900px){#yai-login-overlay{display:block;padding:0;}#yai-login-hero{padding:56px 22px 8px;}#yai-login-card{margin:22px auto 90px;width:calc(100% - 32px);}}',
     '@media (max-width:560px){.lgh-tiles{grid-template-columns:1fr;}}',
     '@media (max-width:480px){#yai-login-card{padding:30px 22px;}#yai-login-bg .lgw1{height:100px}#yai-login-bg .lgw2{height:80px}#yai-login-bg .lgw3{height:60px}}',
     '@media (prefers-reduced-motion:reduce){#yai-login-hero .lgh-in>*,#yai-login-bg *,#yai-login-card,#yai-login-card::before,#yai-login-card>*,#yai-login-logo .logo-circle,#yai-login-logo .logo-circle svg,#yai-login-btn::after{animation:none!important}}',
@@ -459,9 +460,10 @@ function injectLoginUI() {
     '    <h1>YAI-PB Dashboard</h1>',
     '    <p>Yayasan Ayo Indonesia</p>',
     '  </div>',
+    '  <form id="yai-login-form" autocomplete="on" novalidate>',
     '  <div class="field">',
     '    <label for="yai-username" id="yai-lbl-user">Username / Email</label>',
-    '    <input type="text" id="yai-username" placeholder=""',
+    '    <input type="text" id="yai-username" name="username" placeholder=""',
     '           autocomplete="username" autocapitalize="none" spellcheck="false">',
     '  </div>',
     '  <div class="field" id="yai-field-nama" style="display:none">',
@@ -471,7 +473,7 @@ function injectLoginUI() {
     '  <div class="field">',
     '    <label for="yai-password">Password</label>',
     '    <div class="pwd-wrap">',
-    '      <input type="password" id="yai-password" placeholder=""',
+    '      <input type="password" id="yai-password" name="password" placeholder=""',
     '             autocomplete="current-password">',
     '      <button type="button" id="yai-pwd-toggle" title="Lihat sandi" tabindex="-1">',
     '        <svg id="yai-eye-open" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">',
@@ -485,9 +487,10 @@ function injectLoginUI() {
     '  </div>',
     '  <div class="field" id="yai-field-pwd2" style="display:none">',
     '    <label for="yai-password2">Ulangi password</label>',
-    '    <input type="password" id="yai-password2" autocomplete="new-password">',
+    '    <input type="password" id="yai-password2" name="password2" autocomplete="new-password">',
     '  </div>',
-    '  <button id="yai-login-btn">Masuk</button>',
+    '  <button type="submit" id="yai-login-btn">Masuk</button>',
+    '  </form>',
     '  <div id="yai-login-err"></div>',
     '  <div id="yai-login-info"></div>',
     '  <div id="yai-login-links"><a href="#" id="yai-link-daftar">Daftar akun koordinator</a><span aria-hidden="true">·</span><a href="#" id="yai-link-staf">Daftar sebagai staf</a><span aria-hidden="true">·</span><a href="#" id="yai-link-lupa">Lupa sandi?</a></div>',
@@ -672,6 +675,14 @@ function kirimAuth(body, labelProses) {
       return;
     }
     btn.textContent = 'Masuk…';
+    /* Tawarkan simpan sandi ke pengelola sandi peramban (hanya untuk login; tidak dikirim ke mana pun) */
+    if (body.action === 'dbLogin') {
+      try {
+        if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+          navigator.credentials.store(new window.PasswordCredential({ id: body.username, password: body.sandi, name: (res.user && res.user.display) || body.username }));
+        }
+      } catch (e) {}
+    }
     masukKeDashboard(res);
   }).catch(function() {
     pulihkanTombol();
@@ -950,12 +961,12 @@ function attachLoginEvents() {
   var pwdEl  = document.getElementById('yai-password');
   var usrEl  = document.getElementById('yai-username');
 
-  if (btn)   btn.addEventListener('click', handleLogin);
-  if (pwdEl) pwdEl.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') handleLogin();
-  });
+  /* Form sungguhan (type=submit) agar pengelola sandi peramban bisa menyimpan dan mengisi otomatis */
+  var form = document.getElementById('yai-login-form');
+  if (form) form.addEventListener('submit', function(e) { e.preventDefault(); handleLogin(); });
+  else if (btn) btn.addEventListener('click', handleLogin);
   if (usrEl) usrEl.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') { document.getElementById('yai-password').focus(); }
+    if (e.key === 'Enter' && !pwdEl.value) { e.preventDefault(); pwdEl.focus(); }
   });
 
   /* Toggle lihat/sembunyikan sandi */
@@ -991,10 +1002,6 @@ function attachLoginEvents() {
   if (linkLupa) linkLupa.addEventListener('click', function(e) {
     e.preventDefault();
     tampilLupa();
-  });
-  var pwd2El = document.getElementById('yai-password2');
-  if (pwd2El) pwd2El.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') handleLogin();
   });
 
   setTimeout(function() { if (usrEl) usrEl.focus(); }, 150);
