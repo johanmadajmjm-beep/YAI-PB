@@ -70,7 +70,7 @@ function buildDashboard() {
   setEl('kpi-pjum-sub', periodLabel ? 'file · ' + periodLabel : 'file terupload');
   setEl('kpi-benef-file-sub', periodLabel ? 'file · ' + periodLabel : 'file terupload');
 
-  /* ── Trend Benef per Bulan ── */
+  /* ── Trend Beneficiary per Bulan ── */
   var benefByBulan = sortedBulan(groupCountUniq(benef, function(r) { return validTgl(r[B.tgl]); }));
   renderTrendOrMsg('ch-dash-benef-trend', benefByBulan, function() {
     mkLine('ch-dash-benef-trend',
@@ -89,22 +89,32 @@ function buildDashboard() {
   setEl('donut-center-lbl', 'Unik');
   renderDonutLegend('donut-legend', katData, katTotal);
 
-  /* ── Benef per Desa (bar chart) ── */
-  var desaData = topN(groupCountUniq(benef, function(r) { return r[B.desa]; }), 10);
-  mkBarH('dch-desa', desaData.map(function(x) { return x[0]; }), desaData.map(function(x) { return x[1]; }),
-    '#F97316', { label: 'Benef Unik' });
-
-  /* ── Pengeluaran PJUM per Bulan ── */
+  /* ── Trend Pengeluaran PJUM per Bulan ── */
   var pjumByBulan = sortedBulan(groupSum(pjum,
     function(r) { return validTgl(r[P.tgl]); },
     function(r) { return r[P.jumlah]; }
   ));
   renderTrendOrMsg('ch-dash-pjum-trend', pjumByBulan, function() {
-    mkBar('ch-dash-pjum-trend',
+    mkLine('ch-dash-pjum-trend',
       pjumByBulan.map(function(x){var p=x[0].split('-');return bulanName(p[1])+"'"+p[0].slice(2);}),
       pjumByBulan.map(function(x){return x[1];}),
       '#F97316',{label:'Pengeluaran',yFmt:fmtShort,noLegend:true});
   });
+
+  /* ── Distribusi Komponen Biaya (donut) ── */
+  var kompMap = groupSum(pjum,
+    function(r) { return classifyItem(r[P.item], r[P.kegiatan]); },
+    function(r) { return r[P.jumlah]; });
+  var kompAll = topN(kompMap, 999);
+  var kompTot = kompAll.reduce(function(s, x) { return s + x[1]; }, 0);
+  var kompTop = kompAll.slice(0, 6), kompRest = kompAll.slice(6);
+  if (kompRest.length) kompTop.push([kompRest.length + ' komponen lain', kompRest.reduce(function(s, x) { return s + x[1]; }, 0)]);
+  mkDonut('ch-dash-komp-donut',
+    kompTop.map(function(x) { return x[0]; }),
+    kompTop.map(function(x) { return x[1]; }));
+  setEl('donut-komp-center-val', fmtShort(kompTot));
+  setEl('donut-komp-center-lbl', 'Total');
+  renderDonutLegend('donut-komp-legend', kompTop, kompTot);
 
   /* ── Top Jenis Kegiatan ── */
   var kegData = topN(groupCountUniq(benef, function(r) { return r[B.kegiatan]; }), 5);
