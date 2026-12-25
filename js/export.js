@@ -285,7 +285,7 @@ window.exportExcelLaporan = function(benefRows, pjumRows) {
   ws1['!cols']=bHead.map(function(){return{wch:16};});
   XLSX.utils.book_append_sheet(wb,ws1,'Beneficiary');
   var pHead=['Tanggal','Staf','Program','Kode','Kegiatan','Item','Komponen','Jumlah (Rp)','File'];
-  var pData=pjumRows.map(function(r){return [r[P.tgl],r[P.staf],r[P.proyek],r[P.kode],r[P.kegiatan],r[P.item],classifyItem(r[P.item]),parseFloat(r[P.jumlah])||0,r[P.file]];});
+  var pData=pjumRows.map(function(r){return [r[P.tgl],r[P.staf],r[P.proyek],r[P.kode],r[P.kegiatan],r[P.item],classifyItem(r[P.item],r[P.kegiatan]),parseFloat(r[P.jumlah])||0,r[P.file]];});
   var ws2=XLSX.utils.aoa_to_sheet([pHead].concat(pData));
   ws2['!cols']=pHead.map(function(){return{wch:18};});
   XLSX.utils.book_append_sheet(wb,ws2,'PJUM');
