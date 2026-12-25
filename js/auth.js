@@ -654,6 +654,10 @@ function muatNamaKoordinator() {
 function cekLinkKoordinator() {
   var l = document.getElementById('yai-link-daftar');
   if (!l) return;
+  /* Satu jalur pendaftaran: link koordinator lama disembunyikan */
+  l.style.display = 'none';
+  var t0 = l.nextSibling; if (t0 && t0.style) t0.style.display = 'none';
+  return;
   var titik = l.nextSibling;
   var tampil = function(ya) {
     l.style.display = ya ? '' : 'none';
