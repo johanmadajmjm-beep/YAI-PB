@@ -97,45 +97,37 @@
         </div>
       </div>
       <!-- KPI -->
-      <div class="stat-grid g5">
-        <div class="stat-card sc-orange">
-          <div class="stat-icon-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-label">Beneficiary Unik</div>
-            <div class="stat-value" id="kpi-benef">—</div>
-            <div class="stat-sub" id="kpi-uniq">—</div>
-          </div>
-        </div>
+      <div class="stat-grid g4">
         <div class="stat-card sc-blue">
-          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
           <div class="stat-body">
-            <div class="stat-label">File PJUM</div>
-            <div class="stat-value" id="kpi-pjum">—</div>
-            <div class="stat-sub" id="kpi-pjum-sub">file terupload</div>
+            <div class="stat-label">Jumlah Program</div>
+            <div class="stat-value" id="kpi-prog">—</div>
+            <div class="stat-sub">PJUM &amp; Beneficiary</div>
           </div>
         </div>
         <div class="stat-card sc-teal">
-          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></div>
+          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
           <div class="stat-body">
-            <div class="stat-label">File Beneficiary</div>
-            <div class="stat-value" id="kpi-benef-file">—</div>
-            <div class="stat-sub" id="kpi-benef-file-sub">file terupload</div>
-          </div>
-        </div>
-        <div class="stat-card sc-green">
-          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-label">Total Desa</div>
-            <div class="stat-value" id="kpi-desa">—</div>
-            <div class="stat-sub" id="kpi-kab">—</div>
+            <div class="stat-label">Jumlah Staf</div>
+            <div class="stat-value" id="kpi-staf">—</div>
+            <div class="stat-sub">pembuat laporan</div>
           </div>
         </div>
         <div class="stat-card sc-purple">
           <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
           <div class="stat-body">
-            <div class="stat-label">Total Biaya PJUM</div>
+            <div class="stat-label">PJUM (Rp)</div>
             <div class="stat-value" id="kpi-biaya">—</div>
-            <div class="stat-sub">seluruh periode</div>
+            <div class="stat-sub" id="kpi-biaya-sub">file PJUM</div>
+          </div>
+        </div>
+        <div class="stat-card sc-orange">
+          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-label">BENEF (Unik)</div>
+            <div class="stat-value" id="kpi-benef">—</div>
+            <div class="stat-sub" id="kpi-uniq">—</div>
           </div>
         </div>
       </div>
@@ -872,7 +864,7 @@
 <script src="js/auth.js?v=20261225s1"></script>
 <script src="js/persetujuan.js?v=20261225s1"></script>
 <script src="js/app.js?v=20261225s1"></script>
-<script src="js/dashboard.js?v=20261225n1"></script>
+<script src="js/dashboard.js?v=20261225p1"></script>
 <script src="js/benef.js?v=20261215b1"></script>
 <script src="js/pjum.js?v=20261225k5"></script>
 <script src="js/pages.js?v=20261225m1"></script>
