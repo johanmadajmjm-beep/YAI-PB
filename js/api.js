@@ -174,6 +174,80 @@ async function b64ToGunzipText(b64) {
   return await new Response(ds).text();
 }
 
+/* ─── cache permanen IndexedDB (stale-while-revalidate) ───
+   Dipakai hanya setelah login. Isi: data mentah (sudah dinormalisasi) milik SATU pengguna,
+   dikompres gzip. Ditampilkan langsung saat dashboard dibuka, lalu diperbarui dari server di
+   latar belakang. Dihapus saat logout / sesi kedaluwarsa (lihat clearRawCache di auth.js),
+   bila pengguna berbeda, bila lewat IDB_MAX_UMUR, atau bila IDB_VERSI berubah.
+   Jika IndexedDB tidak tersedia, semua fungsi diam dan dashboard memakai alur lama. */
+var IDB_NAMA     = 'yai_cache';
+var IDB_STORE    = 'raw';
+var IDB_VERSI    = 1;                      /* naikkan bila aturan normalisasi data berubah */
+var IDB_MAX_UMUR = 24 * 60 * 60 * 1000;    /* 24 jam */
+
+function idbBuka() {
+  return new Promise(function(resolve, reject) {
+    if (!window.indexedDB) { reject(new Error('no-idb')); return; }
+    var rq = indexedDB.open(IDB_NAMA, 1);
+    rq.onupgradeneeded = function() { rq.result.createObjectStore(IDB_STORE); };
+    rq.onsuccess = function() { resolve(rq.result); };
+    rq.onerror   = function() { reject(rq.error); };
+  });
+}
+function idbOp(mode, fn) {
+  return idbBuka().then(function(db) {
+    return new Promise(function(resolve, reject) {
+      var tx = db.transaction(IDB_STORE, mode), out = fn(tx.objectStore(IDB_STORE));
+      tx.oncomplete = function() { db.close(); resolve(out && out.result); };
+      tx.onerror = tx.onabort = function() { db.close(); reject(tx.error); };
+    });
+  });
+}
+function idbPengguna() {
+  var s = window.AUTH && window.AUTH.getSession ? window.AUTH.getSession() : null;
+  return s ? String(s.username || '') : '';
+}
+/* Tanda tangan ringkas untuk mendeteksi data berubah (jumlah baris + total rupiah) */
+function tandaData(pjum, benef) {
+  var t = 0;
+  for (var i = 0; i < pjum.length; i++) t += Number(pjum[i][window.P.jumlah]) || 0;
+  return pjum.length + '|' + benef.length + '|' + Math.round(t);
+}
+window.tandaData = tandaData;
+
+async function idbSimpan(pjum, benef) {
+  try {
+    var user = idbPengguna();
+    if (!user || typeof CompressionStream !== 'function') return;
+    var z = await gzToB64(JSON.stringify({ pjum: pjum, benef: benef }));
+    await idbOp('readwrite', function(st) {
+      return st.put({ user: user, v: IDB_VERSI, at: Date.now(), z: z }, 'raw');
+    });
+  } catch(e) {}
+}
+/* Mengisi rawPjum/rawBenef dari IndexedDB. Mengembalikan tanda data, atau null bila tidak ada/tidak valid. */
+window.muatDariIDB = async function() {
+  try {
+    var user = idbPengguna();
+    if (!user) return null;
+    var rec = await idbOp('readonly', function(st) { return st.get('raw'); });
+    if (!rec || rec.user !== user || rec.v !== IDB_VERSI || (Date.now() - rec.at) > IDB_MAX_UMUR) {
+      if (rec) await window.hapusIDB();
+      return null;
+    }
+    var dc = JSON.parse(await b64ToGunzipText(rec.z));
+    window.rawPjum  = dc.pjum  || [];
+    window.rawBenef = dc.benef || [];
+    window._rawPjumAll = window.rawPjum; window._rawBenefAll = window.rawBenef;
+    window.applyRoleToRaw();
+    return tandaData(window._rawPjumAll, window._rawBenefAll);
+  } catch(e) { return null; }
+};
+window.hapusIDB = function() {
+  try { return idbOp('readwrite', function(st) { return st.clear(); }).catch(function() {}); }
+  catch(e) { return Promise.resolve(); }
+};
+
 /* ─── fetch ─── */
 async function fetchRawData(force) {
   force = force || false;
@@ -269,6 +343,7 @@ async function fetchRawData(force) {
       try { sessionStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY_TTL); } catch(e2) {}
     }
   };
+  idbSimpan(pjum, benef);
   try {
     var jsonStr = JSON.stringify({ pjum: pjum, benef: benef });
     if (typeof CompressionStream === 'function') {
