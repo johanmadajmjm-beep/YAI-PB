@@ -11,6 +11,7 @@
   var _daftar = [];
   var _tab    = 'menunggu';
   var _sibuk  = false;
+  var _programList = [];
 
   var STATUS = {
     menunggu: { label: 'Menunggu',   cls: 'pg-wait' },
@@ -56,6 +57,8 @@
       '#pg-modal p{margin:0 0 10px;font-size:12.5px;color:var(--text3);line-height:1.5;}',
       '#pg-modal .pg-sandi{font-family:ui-monospace,Consolas,monospace;font-size:20px;font-weight:800;letter-spacing:1px;text-align:center;padding:14px;margin:6px 0 12px;border-radius:10px;background:var(--surface-2);user-select:all;}',
       '#pg-modal .pg-cat{color:#92400E;}',
+      '#pg-modal .pg-prog{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:9px;padding:8px 10px;margin:6px 0 10px;}',
+      '#pg-modal .pg-prog label{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;cursor:pointer;}',
       '.pg-mact{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;}',
       '.pg-mact button{padding:9px 16px;border-radius:9px;border:1px solid var(--border);background:transparent;color:inherit;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}',
       '.pg-mact button.pri{background:var(--btn-2);border-color:transparent;color:#fff;}',
@@ -123,17 +126,21 @@
       if (kor && d.status === 'ya' && !d.punyaSandi) st = { label: 'Belum buat sandi', cls: 'pg-wait' };
       var aksi = '';
       if (kor) {
-        aksi = d.status === 'ya' ? '<button data-aksi="reset">Reset sandi</button>' : '';
+        var daftarSendiri = String(d.email).indexOf('@') >= 0;
+        if (d.status === 'ya') aksi = '<button data-aksi="reset">Reset sandi</button>' + (daftarSendiri ? '<button data-aksi="setujuKoordinator">Ubah program</button><button class="tidak" data-aksi="cabut">Cabut akses</button>' : '');
+        else if (daftarSendiri && d.status === 'tidak') aksi = '<button class="ya" data-aksi="setuju">Setujui</button>';
+        else aksi = '';
       } else if (d.status === 'menunggu') {
-        aksi = '<button class="ya" data-aksi="setuju">Setujui</button><button class="ya" data-aksi="setujuFinance">Setujui sebagai Finance</button><button class="tidak" data-aksi="tolak">Tolak</button>';
+        aksi = '<button class="ya" data-aksi="setuju">Setujui</button><button class="ya" data-aksi="setujuFinance">Setujui sebagai Finance</button><button class="ya" data-aksi="setujuKoordinator">Setujui sebagai Koordinator</button><button class="tidak" data-aksi="tolak">Tolak</button>';
       } else if (d.status === 'ya') {
-        aksi = '<button data-aksi="reset">Reset sandi</button>' + (d.peran === 'staf' ? '<button data-aksi="setujuFinance">Jadikan Finance</button>' : '') + '<button class="tidak" data-aksi="cabut">Cabut akses</button>';
+        aksi = '<button data-aksi="reset">Reset sandi</button>' + (d.peran === 'staf' ? '<button data-aksi="setujuFinance">Jadikan Finance</button><button data-aksi="setujuKoordinator">Jadikan Koordinator</button>' : '') + '<button class="tidak" data-aksi="cabut">Cabut akses</button>';
       } else {
         aksi = '<button class="ya" data-aksi="setuju">Setujui</button>';
       }
       var ket = d.pada ? esc(d.pada) + (d.oleh ? ' oleh ' + esc(d.oleh) : '') : '—';
       return '<tr data-email="' + esc(d.email) + '">' +
-        '<td><b>' + esc(d.nama) + '</b>' + (d.peran === 'finance' ? ' <span class="pg-badge pg-ok">Finance</span>' : '') + '</td>' +
+        '<td><b>' + esc(d.nama) + '</b>' + (d.peran === 'finance' ? ' <span class="pg-badge pg-ok">Finance</span>' : '') +
+        (kor && d.program ? '<div style="font-size:10.5px;color:var(--text3);margin-top:2px;font-weight:400;">' + esc(String(d.program).split('|').join(', ')) + '</div>' : '') + '</td>' +
         '<td>' + esc(d.email) + '</td>' +
         '<td><span class="pg-badge ' + st.cls + '">' + esc(st.label) + '</span></td>' +
         '<td>' + esc(kor ? '—' : (d.dibuat || '—')) + '</td>' +
@@ -149,6 +156,7 @@
     return panggil({ action: 'dbStafAntrean' }).then(function(res) {
       if (!res || !res.ok) { if (!diam) pesan((res && res.error) || 'Gagal memuat daftar.', 'err'); return; }
       _daftar = res.daftar || [];
+      _programList = res.programList || [];
       /* Urut: menunggu dulu, lalu yang terbaru */
       var urut = { menunggu: 0, ya: 1, ditolak: 2, tidak: 3 };
       _daftar.sort(function(a, b) {
@@ -167,6 +175,7 @@
     var d = _daftar.filter(function(x) { return x.email === email; })[0];
     var nama = d ? d.nama : email;
     if (aksi === 'reset') { resetSandi(email, nama); return; }
+    if (aksi === 'setujuKoordinator') { pilihProgram(email, nama, d); return; }
     var tanya = {
       setuju: 'Setujui pendaftaran ' + nama + ' (' + email + ')?\nPersetujuan ini berlaku sekali; staf berikutnya masuk tanpa konfirmasi ulang.',
       setujuFinance: 'Setujui ' + nama + ' (' + email + ') sebagai FINANCE?\nFinance melihat semua program, hanya data PJUM. Data Benef tidak ditampilkan. Jika akun sedang masuk, ia harus masuk ulang.',
@@ -182,6 +191,41 @@
     }).catch(function(e) {
       if (e && e.message === 'sesi') return;
       pesan('Tidak dapat terhubung ke server. Coba lagi.', 'err');
+    });
+  }
+
+  /* Setujui sebagai koordinator: admin memilih satu atau lebih program */
+  function pilihProgram(email, nama, d) {
+    if (!_programList.length) { pesan('Daftar program belum termuat. Muat ulang halaman lalu coba lagi.', 'err'); return; }
+    var terpilih = {};
+    String((d && d.program) || '').split('|').forEach(function(p) { if (p.trim()) terpilih[p.trim().toLowerCase()] = true; });
+    var lama = document.getElementById('pg-modal');
+    if (lama && lama.parentNode) lama.parentNode.removeChild(lama);
+    var m = document.createElement('div');
+    m.id = 'pg-modal';
+    m.innerHTML = '<div class="pg-box" role="dialog" aria-modal="true">' +
+      '<h3>Setujui sebagai Koordinator</h3>' +
+      '<p>' + esc(nama) + ' (' + esc(email) + ')<br>Pilih program yang dipegang. Koordinator melihat data PJUM dan Benef program tersebut.</p>' +
+      '<div class="pg-prog">' + _programList.map(function(p, i) {
+        return '<label><input type="checkbox" data-i="' + i + '"' + (terpilih[p.toLowerCase()] ? ' checked' : '') + '> ' + esc(p) + '</label>';
+      }).join('') + '</div>' +
+      '<div class="pg-mact"><button type="button" id="pg-batal">Batal</button><button type="button" class="pri" id="pg-simpan">Simpan</button></div></div>';
+    document.body.appendChild(m);
+    function tutup() { if (m.parentNode) m.parentNode.removeChild(m); }
+    document.getElementById('pg-batal').addEventListener('click', tutup);
+    document.getElementById('pg-simpan').addEventListener('click', function() {
+      var pilih = [].slice.call(m.querySelectorAll('input[type=checkbox]:checked')).map(function(c) { return _programList[parseInt(c.getAttribute('data-i'), 10)]; });
+      if (!pilih.length) { alert('Pilih minimal satu program.'); return; }
+      tutup();
+      pesan('', '');
+      panggil({ action: 'dbStafKeputusan', email: email, keputusan: 'setujuKoordinator', programs: pilih }).then(function(res) {
+        if (!res || !res.ok) { pesan((res && res.error) || 'Gagal menyimpan keputusan.', 'err'); return; }
+        pesan('Akun ' + nama + ' disetujui sebagai Koordinator (' + pilih.length + ' program).' + (res.email === 'terkirim' ? ' Email pemberitahuan terkirim.' : (res.email === 'gagal' ? ' Email pemberitahuan gagal terkirim.' : '')), 'ok');
+        return muat(true);
+      }).catch(function(e) {
+        if (e && e.message === 'sesi') return;
+        pesan('Tidak dapat terhubung ke server. Coba lagi.', 'err');
+      });
     });
   }
 
