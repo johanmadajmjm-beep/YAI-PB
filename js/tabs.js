@@ -14,12 +14,30 @@
     'page-pjum':        { mode: 'tabs',   map: ['bar', 'ringkasan', 'ringkasan', 'ringkasan', 'rincian', 'rincian', 'data'] },
     'page-wilayah':     { mode: 'tabs',   map: STD },
     'page-dashboard':   { mode: 'filter', map: ['bar', 'x', 'x', 'x', 'x'] },
-    'page-laporan':     { mode: 'tabs',   bar: 1, pdf: false,
+    'page-laporan':     { mode: 'tabs',   bar: 1,
                           tabs: [['ringkasan', 'Ringkasan'], ['program', 'Per Program'], ['staf', 'Per Staf']],
                           map: ['head', 'bar', 'ringkasan', 'ringkasan', 'program', 'staf'] }
   };
   var ICON_FILTER = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
   var ICON_PDF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>';
+
+  /* Fungsi export PDF tiap halaman; Word dan Excel memakai isi yang sama */
+  var EXP = {
+    'page-dashboard':   { pdf: 'exportDashPDF' },
+    'page-beneficiary': { pdf: 'exportBenefPDF' },
+    'page-pjum':        { pdf: 'exportPjumPDF' },
+    'page-wilayah':     { pdf: 'exportWilayahPDF' },
+    'page-laporan':     { pdf: 'exportLaporanPDF', excel: 'exportLaporanExcel' },
+    'page-analitik':    { pdf: 'exportAnalitikPDF' }
+  };
+  function expOpts(pageId) {
+    var e = EXP[pageId] || {}, o = {};
+    Object.keys(e).forEach(function(k) {
+      o[k] = function() { var f = window[e[k]]; if (typeof f === 'function') f(); };
+    });
+    return o;
+  }
+  var EXPORT_BTN = '<button type="button" class="tab-tool" data-act="export" title="Export" aria-haspopup="menu">' + ICON_PDF + '<span>Export</span></button>';
 
   function tabButtons(list) {
     var h = '<div class="tabs-list" role="tablist">';
@@ -71,7 +89,7 @@
       '<div class="tabs-tools">' +
         '<button type="button" class="tab-tool" data-act="filter" aria-expanded="false">' + ICON_FILTER +
           '<span>Filter</span><span class="tab-badge" hidden>0</span></button>' +
-        (cfg.pdf === false ? '' : '<button type="button" class="tab-tool" data-act="pdf" title="Export PDF">' + ICON_PDF + '<span>PDF</span></button>') +
+        EXPORT_BTN +
       '</div>';
     page.insertBefore(wrap, bar);
     page.classList.add('has-tabs');
@@ -79,8 +97,14 @@
 
     function countFilters() {
       var n = 0;
-      Array.prototype.forEach.call(bar.querySelectorAll('select, input[type="text"]'), function(el) {
-        if (el.value !== '') n++;
+      /* Hitung filter yang benar-benar terpilih; kotak cari di dalam dropdown tidak ikut dihitung */
+      Array.prototype.forEach.call(bar.querySelectorAll('select'), function(el) {
+        if (el._ms) { if (el._ms.btn.classList.contains('has-sel')) n++; }
+        else if (el.value !== '') n++;
+      });
+      Array.prototype.forEach.call(bar.querySelectorAll('input[type="text"]'), function(el) {
+        if (el.closest('.ms')) return;
+        if (el.value.trim() !== '') n++;
       });
       var badge = wrap.querySelector('.tab-badge');
       badge.textContent = n;
@@ -98,9 +122,8 @@
         var open = page.classList.toggle('filters-open');
         tool.setAttribute('aria-expanded', open ? 'true' : 'false');
         tool.classList.toggle('on', open);
-      } else if (tool.getAttribute('data-act') === 'pdf') {
-        var ex = bar.querySelector('.btn-export');
-        if (ex) ex.click();
+      } else if (tool.getAttribute('data-act') === 'export') {
+        if (typeof window.openExportMenu === 'function') window.openExportMenu(tool, expOpts(pageId));
       }
     });
     page.setAttribute('data-tabs-ready', '1');
@@ -122,8 +145,13 @@
     blocks.forEach(function(el, i) { el.setAttribute('data-tab', groups[i]); });
 
     var wrap = document.createElement('div');
-    wrap.className = 'tabs-bar no-tools';
-    wrap.innerHTML = tabButtons([['banding', 'Perbandingan'], ['profil', 'Profil Benef'], ['tren', 'Tren & Kualitas']]);
+    wrap.className = 'tabs-bar';
+    wrap.innerHTML = tabButtons([['banding', 'Perbandingan'], ['profil', 'Profil Benef'], ['tren', 'Tren & Kualitas']]) +
+      '<div class="tabs-tools">' + EXPORT_BTN + '</div>';
+    wrap.addEventListener('click', function(e) {
+      var tool = e.target.closest('.tab-tool');
+      if (tool && typeof window.openExportMenu === 'function') window.openExportMenu(tool, expOpts('page-analitik'));
+    });
     layout.parentNode.insertBefore(wrap, layout);
     layout.classList.add('tabbed');
     bindTabs(wrap, blocks);
