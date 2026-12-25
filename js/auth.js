@@ -48,6 +48,7 @@ function setSession(token, user) {
     programs: user.programs || null,
     isAdmin:  !!user.isAdmin,
     isStaf:   !!user.isStaf,
+    isFinance: !!user.isFinance,
     loginAt:  Date.now()
   }));
 }
@@ -97,6 +98,7 @@ window.AUTH = {
   clearSession: clearSession,
   isLoggedIn:   function() { return !!getSession(); },
   isAdmin:      function() { var s = getSession(); return s && s.isAdmin; },
+  isFinance:    function() { var s = getSession(); return !!(s && s.isFinance); },
   getPrograms:  function() { var s = getSession(); return s ? s.programs : null; },
   getDisplay:   function() { var s = getSession(); return s ? s.display : ''; },
   getToken:     function() { var s = getSession(); return s ? s.token : ''; },
@@ -266,7 +268,7 @@ function updateTopbarAvatar(session) {
     /* Tambah badge role dan tombol logout setelah av-name */
     var roleSpan = document.createElement('span');
     roleSpan.className   = 'coord-role-badge';
-    roleSpan.textContent = session.isAdmin ? 'Admin' : (session.isStaf ? 'Staf' : 'Koordinator');
+    roleSpan.textContent = session.isAdmin ? 'Admin' : (session.isFinance ? 'Finance' : (session.isStaf ? 'Staf' : 'Koordinator'));
     avatar.appendChild(roleSpan);
 
     var logoutBtn = document.createElement('button');
@@ -915,6 +917,23 @@ function applyAuthAfterLoad() {
 
       /* Update avatar di topbar */
       updateTopbarAvatar(session);
+
+      /* Role finance: hanya PJUM. Menu Beneficiary dan Cakupan Wilayah disembunyikan. */
+      if (session.isFinance) {
+        ['beneficiary', 'wilayah'].forEach(function(p) {
+          var el = document.querySelector('.nav-item[data-page="' + p + '"]');
+          if (el) el.style.display = 'none';
+        });
+        if (!window.__navFinance && typeof window.navigate === 'function') {
+          var _navAsli = window.navigate;
+          window.__navFinance = true;
+          window.navigate = function(p) {
+            if (p === 'beneficiary' || p === 'wilayah') p = 'dashboard';
+            return _navAsli(p);
+          };
+        }
+        if (window.APP && (APP.currentPage === 'beneficiary' || APP.currentPage === 'wilayah')) window.navigate('dashboard');
+      }
 
       /* Tab Persetujuan (di halaman Pengaturan) hanya untuk admin: isi lencana jumlah yang menunggu */
       if (session.isAdmin && typeof window.siapkanPersetujuan === 'function') window.siapkanPersetujuan();
