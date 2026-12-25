@@ -232,6 +232,12 @@ function renderPjumCharts() {
     KELOMPOK_PJUM.map(function(k){return k.nama+' ('+(kelTot?((kelS[k.nama]||0)/kelTot*100).toFixed(1):0)+'%)';}),
     KELOMPOK_PJUM.map(function(k){return kelS[k.nama]||0;}),
     KELOMPOK_PJUM.map(function(k){return k.warna;}));
+  var lg=document.getElementById('pch-kelompok-legend');
+  if(lg) lg.innerHTML=KELOMPOK_PJUM.map(function(k){
+    var v=kelS[k.nama]||0;
+    return '<div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:'+k.warna+';flex:none"></span>'+
+      '<span style="flex:1">'+k.nama+'</span><b>'+(kelTot?(v/kelTot*100).toFixed(1):'0.0')+'%</b><span style="color:var(--text3);min-width:70px;text-align:right">'+fmtShort(v)+'</span></div>';
+  }).join('');
 
   var byP=topN(groupSum(d,function(r){return r[P.proyek];},function(r){return r[P.jumlah];}),10);
   mkBarH('pch-proyek',byP.map(function(x){return x[0];}),byP.map(function(x){return x[1];}),PALETTE[0],{label:'Biaya',yFmt:fmtShort});
