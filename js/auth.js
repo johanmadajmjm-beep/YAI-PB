@@ -604,7 +604,7 @@ function setMode(mode) {
       info.style.display = 'block';
     } else if (staf) {
       info.textContent = 'Pilih nama Anda dari daftar, isi email, lalu buat sandi (minimal 8 karakter). Berlaku untuk staf, koordinator, dan finance: admin menetapkan peran (dan program untuk koordinator) saat menyetujui. Akun baru bisa dipakai setelah disetujui admin. Persetujuan hanya sekali.';
-      info.style.display = 'block';
+      info.style.display = 'none';
     } else {
       info.style.display = 'none';
     }
