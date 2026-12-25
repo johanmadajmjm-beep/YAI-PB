@@ -55,6 +55,7 @@ function clearRawCache() {
   RAW_CACHE_KEYS.forEach(function(k) {
     try { sessionStorage.removeItem(k); } catch(e) {}
   });
+  try { if (typeof window.hapusIDB === 'function') window.hapusIDB(); } catch(e) {}
 }
 
 function clearSession() {
