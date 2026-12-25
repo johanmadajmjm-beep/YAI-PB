@@ -11,7 +11,7 @@
   /* mode 'tabs'  : tab + filter lipat; mode 'filter': hanya filter lipat (tanpa tab) */
   var CFG = {
     'page-beneficiary': { mode: 'tabs',   map: STD },
-    'page-pjum':        { mode: 'tabs',   map: STD },
+    'page-pjum':        { mode: 'tabs',   map: ['bar', 'ringkasan', 'ringkasan', 'ringkasan', 'rincian', 'rincian', 'data'] },
     'page-wilayah':     { mode: 'tabs',   map: STD },
     'page-dashboard':   { mode: 'filter', map: ['bar', 'x', 'x', 'x', 'x'] },
     'page-laporan':     { mode: 'tabs',   bar: 1, pdf: false,
