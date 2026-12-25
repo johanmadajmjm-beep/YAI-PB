@@ -846,6 +846,15 @@ async function boot() {
           '<div style="font-size:13px;color:var(--text2);margin-top:8px">Menghubungkan kembali (' + (i+1) + ' dari ' + maxRetry + ')</div>' +
           '</div>';
       }
+      /* Tampilkan data tersimpan (IndexedDB) lebih dulu, lalu perbarui di latar belakang */
+      var tandaLama = (i === 0 && typeof window.muatDariIDB === 'function') ? await window.muatDariIDB() : null;
+      if (tandaLama) {
+        buildAll();
+        fetchRawData(true).then(function() {
+          if (window.tandaData(window._rawPjumAll, window._rawBenefAll) !== tandaLama) buildAll();
+        }).catch(function(e) { console.warn('Pembaruan latar belakang gagal:', e); });
+        return;
+      }
       await fetchRawData();
       buildAll();
       return;
