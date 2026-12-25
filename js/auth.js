@@ -637,6 +637,7 @@ function masukKeDashboard(res) {
   clearRawCache();
   setSession(res.token, res.user);
   window.AUTH_READY = true;
+  if (typeof window.isiSambutan === 'function') window.isiSambutan();
 
   var overlay = document.getElementById('yai-login-overlay');
   overlay.style.transition = 'opacity .35s';
