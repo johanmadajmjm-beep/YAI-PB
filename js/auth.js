@@ -102,6 +102,7 @@ window.AUTH = {
   getToken:     function() { var s = getSession(); return s ? s.token : ''; },
   expire:       expireSession,
   logout:       doLogout,
+  ubahSandi:    ubahSandiServer,
   waitLogin:    function() {
     return new Promise(function(res) {
       if (getSession()) res(); else _loginWaiters.push(res);
@@ -251,10 +252,12 @@ function updateTopbarAvatar(session) {
     /* Style tambahan untuk logout */
     var style = document.createElement('style');
     style.textContent =
-      '#yai-logout-btn{background:none;border:none;cursor:pointer;' +
-      'font-size:10px;color:var(--text2,#6b7280);padding:0 2px;' +
-      'line-height:1;transition:color .15s;}' +
-      '#yai-logout-btn:hover{color:var(--orange-text,#c2410c);}' +
+      '#yai-logout-btn{display:inline-flex;align-items:center;gap:5px;background:transparent;' +
+      'border:1px solid var(--border,#EAE5DB);border-radius:20px;cursor:pointer;' +
+      'font-family:inherit;font-size:12px;font-weight:700;line-height:1;color:var(--text2,#6b7280);' +
+      'padding:6px 11px;transition:color .15s,border-color .15s;}' +
+      '#yai-logout-btn:hover{color:var(--orange-text,#c2410c);border-color:var(--orange,#F97316);}' +
+      '@media(max-width:700px){#yai-logout-btn span{display:none}#yai-logout-btn{padding:6px 8px}}' +
       '.coord-role-badge{font-size:9px;background:var(--orange-lt,#FFF7ED);color:var(--orange-text,#c2410c);' +
       'border:1px solid var(--orange-mid,#fed7aa);border-radius:20px;' +
       'padding:1px 6px;white-space:nowrap;margin-left:2px;}';
@@ -268,8 +271,9 @@ function updateTopbarAvatar(session) {
 
     var logoutBtn = document.createElement('button');
     logoutBtn.id          = 'yai-logout-btn';
-    logoutBtn.title       = 'Keluar';
-    logoutBtn.textContent = '✕';
+    logoutBtn.title       = 'Keluar (logout)';
+    logoutBtn.setAttribute('aria-label', 'Logout');
+    logoutBtn.innerHTML   = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span>';
     logoutBtn.addEventListener('click', function(e) {
       e.stopPropagation();
       if (confirm('Yakin ingin keluar dari dashboard?')) {
@@ -277,15 +281,6 @@ function updateTopbarAvatar(session) {
       }
     });
     ensureAuthExtraStyles();
-    var pwBtn = document.createElement('button');
-    pwBtn.id          = 'yai-chpwd-btn';
-    pwBtn.title       = 'Ubah sandi';
-    pwBtn.textContent = '🔑';
-    pwBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      bukaDialogUbahSandi();
-    });
-    avatar.appendChild(pwBtn);
     avatar.appendChild(logoutBtn);
   }
 }
@@ -791,6 +786,22 @@ function handleDaftarStaf() {
   });
 }
 
+/* Ubah sandi lewat halaman Pengaturan: server mencabut sesi lama dan memberi token baru */
+function ubahSandiServer(lama, baru) {
+  var s = getSession();
+  if (!s) return Promise.resolve({ ok: false, pesan: 'Sesi tidak ditemukan. Silakan masuk lagi.' });
+  return callServer({ action: 'dbUbahSandi', token: s.token, sandiLama: lama, sandiBaru: baru }).then(function(res) {
+    if (res && res.kode === 'TOKEN') { expireSession(); return { ok: false, pesan: 'Sesi berakhir. Silakan masuk lagi.' }; }
+    if (!res || !res.ok || !res.token || !res.user) {
+      return { ok: false, pesan: (res && res.error) ? res.error : 'Gagal mengubah sandi. Coba lagi.' };
+    }
+    setSession(res.token, res.user);
+    return { ok: true, pesan: 'Sandi berhasil diubah.' };
+  }).catch(function() {
+    return { ok: false, pesan: 'Tidak dapat terhubung ke server. Coba lagi.' };
+  });
+}
+
 /* Dialog ubah sandi (setelah login): wajib sandi lama */
 function bukaDialogUbahSandi() {
   if (document.getElementById('yai-pw-modal')) return;
@@ -884,12 +895,8 @@ function applyAuthAfterLoad() {
       /* Update avatar di topbar */
       updateTopbarAvatar(session);
 
-      /* Halaman Persetujuan hanya untuk admin */
-      var navP = document.getElementById('nav-persetujuan');
-      if (navP && session.isAdmin) {
-        navP.style.display = '';
-        if (typeof window.siapkanPersetujuan === 'function') window.siapkanPersetujuan();
-      }
+      /* Tab Persetujuan (di halaman Pengaturan) hanya untuk admin: isi lencana jumlah yang menunggu */
+      if (session.isAdmin && typeof window.siapkanPersetujuan === 'function') window.siapkanPersetujuan();
 
       /* Kunci filter jika bukan admin */
       if (!session.isAdmin && session.programs) {
