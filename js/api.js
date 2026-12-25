@@ -407,19 +407,188 @@ window.uniqArr = function(arr) {
        .map(function(s){ return String(s).trim(); })
   )).sort();
 };
-window.classifyItem = function(item) {
-  var k = (item || '').toLowerCase();
-  if (k.indexOf('konsumsi') > -1 || k.indexOf('makan') > -1 || k.indexOf('snack') > -1) return 'Konsumsi';
-  if (k.indexOf('narasumber') > -1 || k.indexOf('fasilitator') > -1) return 'Fee Narasumber';
-  if (k.indexOf('transport') > -1 || k.indexOf('perjalanan') > -1 || k.indexOf('ojek') > -1 || k.indexOf('bensin') > -1 || k.indexOf('bbm') > -1 || k.indexOf('kendaraan') > -1) return 'Transport';
-  if (k.indexOf('sewa') > -1) return 'Sewa Alat/Tempat';
-  if (k.indexOf('atk') > -1 || k.indexOf('alat tulis') > -1 || k.indexOf('kertas') > -1) return 'ATK';
-  if (k.indexOf('gaji') > -1 || k.indexOf('honor') > -1 || k.indexOf('insentif') > -1) return 'Gaji/Honor';
-  if (k.indexOf('akomodasi') > -1 || k.indexOf('hotel') > -1 || k.indexOf('penginapan') > -1) return 'Akomodasi';
-  if (k.indexOf('dokumentasi') > -1 || k.indexOf('foto') > -1 || k.indexOf('cetak') > -1 || k.indexOf('banner') > -1 || k.indexOf('spanduk') > -1) return 'Dok/Cetak';
-  if (k.indexOf('komunikasi') > -1 || k.indexOf('pulsa') > -1 || k.indexOf('internet') > -1) return 'Komunikasi';
-  return 'Lainnya';
+/* ═══════════════════════════════════════════════
+   KLASIFIKASI KOMPONEN BIAYA PJUM (v2, 25/12/2026)
+   3 kelompok, 21 komponen. Dibaca per kalimat (Item) + nama Kegiatan.
+   Lapisan aturan berjalan berurutan: tiap lapisan memanggil lapisan sebelumnya.
+   API: classifyItem(item, kegiatan)     -> komponen
+        classifyKelompok(item, kegiatan) -> kelompok
+        klasifikasiBiaya(item, kegiatan) -> {kel, kom, conf, rule}
+═══════════════════════════════════════════════ */
+(function(){
+var W = {};
+var MON = 'januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember';
+var ROLE = 'koordinator|coordinator|fieldworker|finance|keuangan|supervisor|officer|staf|staff|pegawai|direktur|manajer|manager|cbr|mel|pendamping|admin|ppl|petugas lapangan';
+W.classify0 = function(item,keg){
+ let s=(item||'').toLowerCase().replace(/\s+/g,' ').trim();let K=(keg||'').toLowerCase();
+ s=s.replace(/trasnport|trasport|transpor\b|transortasi|transpotrasi|tranportasi|tranpor\b|transpotr?asi|transprot/g,'transport').replace(/narasuimber|nara sumber|narasuber/g,'narasumber').replace(/fasilitaor|facilitator/g,'fasilitator').replace(/komsumsi|kosumsi/g,'konsumsi').replace(/^sisa refund |^refund /,'');
+ const has=re=>re.test(s);const hasM=new RegExp('\\b('+MON+')\\b').test(s)||/\bbulan\b|\bbln\b/.test(s);
+ const R=(k,c,rule)=>({kel:k,kom:c,conf:c.conf||'tinggi',rule});
+ const out=(kel,kom,conf,rule)=>({kel,kom,conf:conf||'tinggi',rule});
+ const roleStaff=new RegExp(ROLE).test(s);
+ // kantor & umum
+ if(has(/kontribusi (pembayaran|biaya)? ?(telp|telepon|air|listrik|internet|pdam|pln)|pembayaran (listrik|air|telepon|telpon|internet|pdam)|biaya (listrik|air bulan)|sewa kantor/))return out('Biaya Kantor & Umum','Utilitas & Kontribusi Kantor',null,'utilitas');
+ if(has(/overhead|notaris|pengajuan bh|badan hukum|\bpajak\b|biaya bank|administrasi bank|audit|asuransi|legalisir|akta/))return out('Biaya Kantor & Umum','Administrasi, Legal & Overhead',null,'admin');
+ // staf bulanan
+ if(has(/social security|jaminan sosial|bpjs|\bthr\b|tunjangan hari raya|\bgaji\b|salary|\bhono[r]?\b.*(bulan|petugas|koordinator|finance|direktur|directur|direktus|officer|manager|manajer|field|fieldwork|supervisor|pegawai|staf|staff|keuangan|cbr|admin)|\bhonor (bulan|petugas|koordinator|staf|staff|finance|direktur|directur|direktus|district|program manager|field|pegawai)/)&&!has(/narasumber|fasilitator|trainer|enumerator|moderator|juru bicara|notul|kader|relawan|sopir/))return out('Biaya Staf Bulanan','Gaji & Honor Staf',null,'gaji');
+ if(has(/pemondokan|\bkos\b|\bkost\b|tempat tinggal|kontrak rumah/))return out('Biaya Staf Bulanan','Pemondokan Staf',null,'pemondokan');
+ if(has(/^(biaya )?(pulsa|komunikasi|kuota|internet)/)&&has(/staf|staff|cbr|tim kerja/)&&hasM||has(/biaya komunikasi \d+ staf/))return out('Biaya Staf Bulanan','Komunikasi Staf',null,'komunikasi staf');
+ // narasumber / jasa
+ if(has(/narasumber|fasilitator|trainer|pemateri|moderator|instruktur|pembicara|speaker|fee .*(dosen|dokter|psikolog)/))return out('Biaya Kegiatan','Narasumber/Fasilitator (honor & perjalanan)',null,'narasumber');
+ if(has(/notulen|notulensi|juru bicara isyarat|\bjbi\b|media publikasi|\bkordik\b|jasa (desain|dokumentasi|penerjemah|translator|mc|foto|video)|fee (mc|notul|media|desain|penerjemah|juru|sopir|tukang|tenaga|team|tim|krealogi)|jasa pendukung|jasa tukang|upah/))return has(/sopir/)?out('Biaya Kegiatan','Operasional Kendaraan',null,'sopir'):out('Biaya Kegiatan','Jasa Pendukung',null,'jasa');
+ // insentif
+ if(has(/insentif|subsidi|dukungan.*(relawan|kader)|honor.*(enumerator|surveyor|petugas pendata|kader|relawan)|uang saku/)&&!has(/modal usaha|stimulan/))return out('Biaya Kegiatan','Insentif Kader/Relawan/Enumerator',null,'insentif');
+ // transport
+ if(has(/transport|ojek|angkot|ongkos/)&&!has(/sewa|bensin|bbm|pertalite|mobil operasional|operasional mobil|jasa sopir/)){
+  if(has(/dan pulsa/)&&hasM)return out('Biaya Staf Bulanan','Transport Bulanan Staf',null,'transport+pulsa bulanan');
+  if(hasM&&!has(/peserta|petani|kader|warga|masyarakat|perwakilan|a\/n|atas nama|kegiatan|pelatihan|workshop|pertemuan/))return out('Biaya Staf Bulanan','Transport Bulanan Staf',null,'transport bulanan');
+  if(hasM&&roleStaff&&!has(/peserta|petani|kader/))return out('Biaya Staf Bulanan','Transport Bulanan Staf','sedang','transport bulanan (kegiatan di kalimat)');
+  if(has(/peserta|petani|kader|warga|masyarakat|perwakilan|anggota|nakes|pokja|a\/n|atas nama|calon petani|pengurus|orang tua|caregiver|dosen|tokoh|ketua|pengganti transportasi/)&&!has(/\bstaf\b|\btim\b|team|fasilitator/))return out('Biaya Kegiatan','Transport Peserta',has(/peserta|petani|kader/)?null:'sedang','transport peserta');
+  if(has(/^(biaya )?(pengganti )?transport(asi)?( lokal)?( untuk)? [a-z.\' ]{3,40}$/)&&!has(/staf|tim|team|monitoring|koordinator|enumerator/))return out('Biaya Kegiatan','Transport Peserta','rendah','transport nama saja');
+  if(has(/staf|tim\b|team|monitoring|koordinator|enumerator|fasilitator|lapangan|ke desa|ke lapangan/))return out('Biaya Kegiatan','Transport Tim Kegiatan',null,'transport tim');
+  return out('Biaya Kegiatan','Transport Tim Kegiatan','rendah','transport tanpa konteks');
+ }
+ if(has(/sewa|bensin|bbm|pertalite|solar|mobil operasional|operasional mobil|operasional kendaraan|ganti oli|kampas|servis|service|sing plat|plat nomor|parkir|jasa sopir|sopir/)&&has(/mobil|kendaraan|pickup|bus\b|motor|truk|bensin|bbm|pertalite|solar|oli|kampas|plat|sopir|perahu|kapal|operasional/)&&!has(/gedung|aula|ruang|tenda|sound|proyektor|peralatan|kursi|lokasi|tempat/))return out('Biaya Kegiatan','Operasional Kendaraan',null,'kendaraan');
+ if(has(/sewa .*(angkut|tanam)/))return out('Biaya Kegiatan','Bahan & Perlengkapan Kegiatan','sedang','sewa angkut tanam');
+ if(has(/sewa|menyewa/))return out('Biaya Kegiatan','Sewa Tempat/Alat',null,'sewa');
+ if(has(/penginapan|hotel|akomodasi|menginap|overnight|per ?diem|uang harian|meeting package|homestay|losmen|wisma|ret-?ret/))return out('Biaya Kegiatan','Akomodasi & Perdiem',null,'akomodasi');
+ if(has(/konsumsi|makan|minum|snack|kopi|coffee|aqua|air mineral|kue|kompiang|nasi|catering|roti|teh\b|gula/)&&!has(/beras|gabah|kedele|susu|bibit|benih/))return out('Biaya Kegiatan','Konsumsi',null,'konsumsi');
+ if(has(/obat|cek up|check up|terapi|fisioterapi|pemeriksaan|medis|periksa|rujukan|vaksin|\bgip\b|kacamata|alat bantu|kursi roda/)&&!has(/pelatihan|workshop|pertemuan/))return out('Biaya Kegiatan','Layanan Kesehatan & Terapi',null,'kesehatan');
+ if(has(/modal usaha|stimulan|ternak|babi|ayam|kambing|renovasi|rehab|bedah|hibah|hadiah|lomba|juara|santunan|bantuan|pemberian|pengurusan dokumen|dokumen kependudukan|akta kelahiran|\bpmt\b.*(anak|balita)|dana (stimulan|usaha)/)&&!has(/pelatihan|workshop/))return out('Biaya Kegiatan','Bantuan untuk Penerima Manfaat',has(/pmt/)?'sedang':null,'bantuan');
+ if(has(/\batk\b|alat tulis|kertas|buku tulis|\bmap\b|materai|spidol|pulpen|pensil|manila|stationery|stationary|foto ?copy|fotokopi|print|blinder|ordner|stapler|lakban|isolasi|buku \d|binder/))return out('Biaya Kegiatan','ATK',null,'atk');
+ if(has(/banner|baner|spanduk|cetak|dokumentasi|publikasi|video|booklet|leaflet|brosur|poster|siaran|youtube|desain|rekaman|baliho|stiker|kaos/))return out('Biaya Kegiatan','Dokumentasi, Cetak & Publikasi',null,'cetak');
+ if(has(/pulsa|kuota|internet|telepon|telpon|komunikasi|wifi/))return out('Biaya Kegiatan','Komunikasi Kegiatan',null,'komunikasi kegiatan');
+ if(has(/pembelian|beli|belanja|bahan|peralatan|alat |bibit|benih|pmt|\bkit\b|beras|gabah|kedele|kedelai|susu|terpal|semen|paku|plastik|kresek|benang|tas |tisu|baterai|batrey|pasir|batu|kayu|seng|mesin|pupuk|stek|koker|sorgum|sayur|pembibitan|pengadaan|penyedia|perlengkapan|supplies|office supplies|angkut|pengangkutan|pengiriman|ongkir|penanaman/))return out('Biaya Kegiatan','Bahan & Perlengkapan Kegiatan',null,'bahan');
+ return out('(Perlu Ditinjau)','(Perlu Ditinjau)','rendah','tidak dikenali')};
+W.classify1 = function(item,keg){
+ const r=W.classify0(item,keg);let s=(item||'').toLowerCase().replace(/\s+/g,' ').trim();const has=re=>re.test(s);
+ const o=(kel,kom,conf,rule)=>({kel,kom,conf:conf||'tinggi',rule});
+ if(r.kom==='Transport Peserta'&&r.conf!=='tinggi'&&has(/pengganti trans|a\/n|atas nama|transportasi untuk|transport(asi)? (lokal )?(perwakilan|anggota|opd)/))return {...r,conf:'tinggi'};
+ if(r.kel!=='(Perlu Ditinjau)')return r;
+ if(has(/tiket|airfare|penerbangan|pesawat/)){if(has(/operasi|orangtua|orang tua|pasien|berobat|rujuk/))return o('Biaya Kegiatan','Layanan Kesehatan & Terapi','sedang','tiket medis');if(has(/peserta/))return o('Biaya Kegiatan','Transport Peserta',null,'tiket peserta');return o('Biaya Kegiatan','Transport Tim Kegiatan','sedang','tiket tim')}
+ if(has(/oprasional|rental|kendaraan|mobil|bensin|oli\b/))return o('Biaya Kegiatan','Operasional Kendaraan',null,'kendaraan (ejaan)');
+ if(has(/enumerator|responden|surveyor|pendata/))return o('Biaya Kegiatan','Insentif Kader/Relawan/Enumerator',null,'enumerator/responden');
+ if(has(/fee .*(team|tim|vendor)|honor (tim|tenaga)|jasa/))return o('Biaya Kegiatan','Jasa Pendukung','sedang','fee tim/jasa');
+ if(has(/persiapan lahan|bangunan|rumah produksi|toilet|renovasi|standing table|dukungan .*(anak|keluarga)|kebun/))return o('Biaya Kegiatan','Bantuan untuk Penerima Manfaat','sedang','infrastruktur/bantuan');
+ if(has(/foto ?cop|fotokop/))return o('Biaya Kegiatan','ATK',null,'fotokopi');
+ if(has(/sablon|baju|kaos/))return o('Biaya Kegiatan','Dokumentasi, Cetak & Publikasi',null,'sablon');
+ if(has(/booth|pameran|kursi|material|edukasi|sawi|wortel|sayur|benih|sachet|booklet/))return o('Biaya Kegiatan','Bahan & Perlengkapan Kegiatan','sedang','bahan/booth');
+ if(has(/pelatihan|training|pertemuan|penyuluhan|pembentukan|kegiatan|monitoring|verifikasi|identifikasi|asesmen|asesment|workshop|sosialisasi|partisipasi|lokakarya|diskusi|annual meeting|um kunjungan|kontribusi peserta|pemetaan|geo ?tagging|survey|survei|baseline|transfer|lumpsum|lump sum|pjum/))return o('Biaya Kegiatan','Paket Kegiatan (tanpa rincian)','rendah','nama kegiatan sebagai item');
+ return r};
+W.classify2 = function(item,keg){
+ const r=W.classify1(item,keg);
+ if(!(r.kel==='(Perlu Ditinjau)'||r.kom.startsWith('Paket')))return r;
+ let s=(item||'').toLowerCase().replace(/\s+/g,' ').trim(), k=(keg||'').toLowerCase();
+ s=s.replace(/trans?p?o?r?t?a?s?i/g,m=>/^tran/.test(m)&&m.length>6?'transportasi':m).replace(/nrasumber|naraumber|narsum\b|narsumber/g,'narasumber').replace(/fasil[a-z]*tor|faslitator/g,'fasilitator').replace(/bener\b|benner|baneer|bener(?=\w)/g,'banner').replace(/coffe|cofee|cofe/g,'coffee');
+ const h=re=>re.test(s), hk=re=>re.test(k);
+ const o=(kel,kom,conf,rule)=>({kel,kom,conf:conf||'tinggi',rule});
+ const KG='Biaya Kegiatan';
+ if(hk(/^(gaji|honor staf|honor dan transport staf)/)&&h(/meal|mel\b|support|pengeluaran|project/))return o('Biaya Staf Bulanan','Gaji & Honor Staf','sedang','konteks gaji');
+ if(h(/claude|chatgpt|langganan|laptop|up ram|ganti lcd|admin bank|adm bank|pajak? bank|pajan bank|bunga bank|stempel|meterai|menterai|kuitansi|uang saldo|pengembalian biaya|draf mou/))return o('Biaya Kantor & Umum','Administrasi, Legal & Overhead',null,'admin');
+ if(h(/stnk|motor|sepeda|ban depan|ban motor|shock|busi\b|gear set|kopling|spion|pertamax|premium|radiator|sarung jok|karet master|handle rem|baut|mur \d|servis|service|oli|bensin|operasional kedaraan|kendaraan/))return o(KG,'Operasional Kendaraan',null,'motor/BBM');
+ if(h(/lumpsum|lamsam|lump sum|perdiem|akomodi/))return o(KG,'Akomodasi & Perdiem',null,'lumpsum');
+ if(h(/stipendi|narasumber|fasilitator|trainner|trainer|fee pelatih|fee trening|honor fas|honor coach|fee (untuk|bagi) (bapak|2 poktan|kelompok|lembaga|sekda)|fee kunjungan belajar|fee kelompok|fee bagi (sekda|lembaga|kelompok)|honor untuk pemilik|honor (untuk )?bapak/))return o(KG,'Narasumber/Fasilitator (honor & perjalanan)',null,'fee/honor');
+ if(h(/honor media|media massa|fee wartawan|biaya media|pembayaran media|honor penerjemah|honor penangap|honor pendamping peserta|hok\b|honor pembersih|acara adat/))return o(KG,'Jasa Pendukung','sedang','jasa');
+ if(h(/uang terimah kasih|uang terima kasih|verifikasi tanaman bambu|kontribusi (peserta|penyusunan)/))return o(KG,'Insentif Kader/Relawan/Enumerator','sedang','insentif');
+ if(h(/kontribusi (konsumsi|konumsi)|coffee break|sarapan|snack|snakc|jus\b|konsumsi|konsusmsi|konsumi|dukungan nutrisi|pertemuan (team|staff|staf|internal|rabu)|^air\b|air ruteng|air\+|kegiatan pertemuan staff|pertemuan nutk|pertemuan persiapan kunjungan|kontribusi (persiapan|kegiatan kunjungan)/)||(s==='meal'))return o(KG,'Konsumsi',h(/kontribusi (persiapan|kegiatan)|pertemuan (nutk|persiapan)/)?'sedang':'tinggi','konsumsi');
+ if(h(/aula|gedung|meeting room|lcd|sekertariat|sekretariat|kebersihan|bersih ruangan|bersih aula|kebersiahan|kebesihan|equipment/))return o(KG,'Sewa Tempat/Alat',null,'tempat');
+ if(h(/doorprize|doorprise|dooprize|souvenir|giveaway|kuis/))return o(KG,'Bantuan untuk Penerima Manfaat','sedang','hadiah');
+ if(h(/asses|asesm|assess|asessmen|gips|gibs|kruk|evaluasi kaki|operasi|terapi|trapi|check ?up|chek up|pemeriksaan ke dokter|obat|salep|minyak nona|curcuma|^ee$|pendaftaran untuk operasi/)||hk(/check up kesehatan/))return o(KG,'Layanan Kesehatan & Terapi',null,'kesehatan');
+ if(h(/sepatu|seragam|\btas\b|uang komite|uang sekolah|uang asrama|kaus kaki|sampul|pramuka|pakaian olah|perlengkapan sekolah|sikat|sabun mandi|handuk|ember|gayung|sampo|energen|indomilk|nutrisi|kloset|sink|besi beton|pipa|keranjang sabun|homeschooling|telur|kacang ijo|minyak goreng|tepung|santan|mika simpan|bayar uang|dukungan uang sekolah/)||hk(/perlengkapan sekolah|homescooling|homeschooling|renovasi|nutrisi|check up/))return o(KG,'Bantuan untuk Penerima Manfaat','sedang','individu/anak');
+ if(h(/banner|sertifikat|laminating|^fc\b|fc |foto ?kopy|fhoto|fotocoi|photocopy|jilid|spiral|art paper|stick|sticky|amplop|tissu|sabun cair|buku agenda|belpoint|bolpoint|hvs/))return o(KG,/banner|sertifikat|laminating/.test(s)?'Dokumentasi, Cetak & Publikasi':'ATK',null,'cetak/atk');
+ if(h(/sule|kedele|benih|bibit|ragi|plastik|pelastik|kabel|bolam|cok listrik|minyak tanah|tali rafia|pakan|pepaya|terung|kol\b|buncis|pakcoi|pakcoy|tomat|mentimun|kacang panjang|kestela|vanbo|van boks|meji com|kuali|training kits|bendera|supremo|besi|kopi/)||hk(/benih|sorgum/)&&s.split(' ').length<4)return o(KG,'Bahan & Perlengkapan Kegiatan','sedang','bahan');
+ if(h(/transportasi|travel|bagasi|pendamping selama/))return o(KG,h(/peserta|perwakilan|pendamping/)?'Transport Peserta':'Transport Tim Kegiatan','sedang','transport');
+ if(h(/monitoring|um kunjungan|kunjungan monitoring|kunjungan ke peserta|persiapan tim|\(johan\)|\(rikar|\(nerdi|\(stef|\(roden|\(jopang|pjum |pembentukan kdd|penyuluhan|perbaikan motor/)||hk(/lapangan, honor|monitoring/))return o(KG,'Transport Tim Kegiatan','sedang','kegiatan tim');
+ return r};
+W.classify3 = function(item,keg){
+ const r=W.classify2(item,keg);
+ if(!(r.kel==='(Perlu Ditinjau)'||r.kom.startsWith('Paket')))return r;
+ const s=(item||'').toLowerCase();const h=re=>re.test(s);const KG='Biaya Kegiatan';
+ const o=(kom,rule)=>({kel:KG,kom,conf:'sedang',rule});
+ if(h(/pertamaks/))return {kel:KG,kom:'Operasional Kendaraan',conf:'tinggi',rule:'BBM'};
+ if(h(/kelompok tujuan|fasiitator/))return o('Narasumber/Fasilitator (honor & perjalanan)','fee tujuan');
+ if(h(/honor 2 orang media|notule|pembuatan laporan/))return o('Jasa Pendukung','jasa');
+ if(h(/pertemuan bulanan tim/))return o('Konsumsi','pertemuan tim');
+ if(h(/persiapan|penyusunan program kerja kdd|pelatihan organik karbon|literasi keuangan|dukungan untuk omk/))return o('Transport Tim Kegiatan','persiapan kegiatan');
+ return r};
+W.classify4 = W.classify3;
+W.classify5 = function(item,keg){
+ const r=W.classify4(item,keg);
+ if(r.conf==='tinggi')return r;
+ let s=(item||'').toLowerCase().replace(/\s+/g,' ').trim();
+ s=s.replace(/trasport|transpor\b|transprot\w*|tranport\w*|transortasi|transpotrasi/g,'transport');
+ let k=(keg||'').toLowerCase();
+ if(!/transport|travel|grab|bandara|ongkos|ongkir|spakbor|solar|tiket|airfare/.test(s))return r;
+ const h=re=>re.test(s);const KG='Biaya Kegiatan';
+ const o=(kom,conf,rule)=>({kel:KG,kom,conf:conf||'tinggi',rule});
+ if(h(/fieldworker/)&&/gaji|transport project/.test(k))return {kel:'Biaya Staf Bulanan',kom:'Transport Bulanan Staf',conf:'tinggi',rule:'transport staf bulanan'};
+ if(h(/spakbor|ongkos (pasang|kerja|service)|solar/))return o('Operasional Kendaraan');
+ if(h(/masuk perguruan tinggi/))return o('Bantuan untuk Penerima Manfaat');
+ if(h(/pembelian .*bahan|pengadaan bahan/))return o('Bahan & Perlengkapan Kegiatan');
+ if(h(/pengangkutan|angkut|expedisi|ekspedisi|ongkos kirim|ongkir|distribusi anak|gabah|bibit pohon|bahan pmt|\(mobil\)|mobil transportasi|rental mobil/))return o('Operasional Kendaraan',h(/rental|mobil/)?'sedang':'tinggi','angkutan/mobil');
+ if(h(/check up|operasi|trapi|pemeriksaan kesehatan|fisioterapi|gip\b|gips|klinik|rs\./)||/fisioterapi|pemeriksaan kesehatan|check up|terapi fransiskus|gip anak/.test(k)&&!/aktivitas|shg/.test(s))if(!/aktivitas|tak\b|kpkj|shg/.test(s))return o('Layanan Kesehatan & Terapi');
+ if(h(/media|jurnalis|wartawan|peliputan|floressmart|ekora|meliput/))return o('Jasa Pendukung');
+ if(h(/fasiliator|fasilitator|coach|manajer uph/))return o('Narasumber/Fasilitator (honor & perjalanan)');
+ if(h(/bandara|hotel|grab|cgk|cengkareng|mercure|travel|tiket|airfare/))return o('Transport Tim Kegiatan');
+ if(h(/penganti|pengganti|\blc\b|kepala desa|kades|kadis|kabid|sekda|camat|distan|stakeholder|orang tua|orangtua|orantua|guru|peserta|pesrta|imam|kursi roda|difabel|\bfst\b|family support|shg|kpkj|tpkjmd|kunjungan belajar|kunjungan kepala|\d+ orang|antar jemput|anak-anak|lokal an\.|an\.\s*[a-z]+|untuk [a-z.]+( [a-z.]+){0,3} pada|audiensi|rana kolong|ruteng-ende|dinkes|kepala dinas|rembuk|etika berinteraksi|mobilization|panen dan seleksi|kalender tanam kabupaten|pelatihan|workshop|lokakarya|kegiatan perayaan|pertemuan rutin|well come/)&&!/persiapan|panitia|pendamping|koordinasi mitra|pembentukan asosiasi/.test(s))return o('Transport Peserta');
+ if(h(/panitia|persiapan|koordinasi|pendamping|mitra ayo|\bstef\b|gusto|delfi|monitoring|pendokumentasian|mulai dari persiapan|pra dan pasca|dampek|desa-ruteng|lokal|^transportasi$|logistik/))return o('Transport Tim Kegiatan','tinggi','transport tim/persiapan');
+ if(h(/penganti|pengganti|peserta|kunjungan/))return o('Transport Peserta');
+ return o('Transport Tim Kegiatan','sedang','transport umum');};
+W.classify6 = function(item,keg){const r=W.classify5(item,keg);if(r.kom==='Operasional Kendaraan'&&r.conf!=='tinggi'&&/mobil|rental/i.test(item))return {...r,conf:'tinggi'};if(/terapi untuk anak/i.test(item)&&r.conf!=='tinggi')return {kel:'Biaya Kegiatan',kom:'Layanan Kesehatan & Terapi',conf:'tinggi',rule:'transport medis'};return r};
+W.classify7 = function(item,keg){
+ let s=(item||'').toLowerCase().replace(/\s+/g,' ').trim().replace(/tras?n?p?r?o?t?[a-z]*asi\b|transp?o?r?t?sasi|transprtasi|transpotrasi|transoportasi|trasnportasi|trasportasi|transpotasi/g,'transportasi').replace(/trasport|transpor\b|transprot/g,'transport').replace(/naraseumber|naraumber|nrasumber|narsum\b/g,'narasumber');
+ const k=(keg||'').toLowerCase();const h=re=>re.test(s);const KG='Biaya Kegiatan';
+ const o=(kom,rule,kel)=>({kel:kel||KG,kom,conf:'tinggi',rule});
+ const base=W.classify6(item,keg);
+ if(base.conf==='tinggi'&&!(base.kom==='Bahan & Perlengkapan Kegiatan'&&base.rule==='sewa angkut tanam'))return base;
+ if(h(/^project support mel/))return o('Gaji & Honor Staf','project support MEL','Biaya Staf Bulanan');
+ if(h(/pertemuan bulanan tim/))return o('Konsumsi','pertemuan tim');
+ if(h(/sewa angkut dan tanam/))return o('Insentif Kader/Relawan/Enumerator','upah angkut-tanam');
+ if(h(/sewa (mobil|pengangkutan|angkut)|jasa sopir/))return o('Operasional Kendaraan','sewa/sopir');
+ if(h(/transportasi (mobil|\(mobil\))|mobil transportasi|rental mobil/))return o('Operasional Kendaraan','mobil');
+ if(h(/transport|transportasi/)&&h(/antar benih|pengantaran benih|benih sorgum|transport sorgum|belanja|pembeliaan barang|pembelian perabot|dari desa$/))return o('Operasional Kendaraan','angkutan barang');
+ if(h(/asesmen|assesment|asessmen/)&&h(/transport/))return o('Layanan Kesehatan & Terapi','transport medis');
+ if(h(/aula|sewa ruangan|sewa gedung|terop|kursi|booth|perlengkapan pameran/))return o('Sewa Tempat/Alat','venue/perlengkapan acara');
+ if(h(/fee tahap|trainner|trainer|penanggap|penangap|naraseumber|narasumber/))return o('Narasumber/Fasilitator (honor & perjalanan)','fee/honor');
+ if(h(/jasa verifikasi|verifikasi tanaman bambu|verifikasi bambu/))return o('Insentif Kader/Relawan/Enumerator','verifikator');
+ if(h(/identifikasi|indetifikasi/))return o('Jasa Pendukung','identifikasi (survei)');
+ if(h(/persiapan.*(partisipasi)/))return o('Transport Peserta','persiapan partisipasi');
+ if(h(/dana persiapan|persiapan|monitoring|monev|biaya transportasi dan konsumsi/)&&base.kom!=='Layanan Kesehatan & Terapi')return o('Transport Tim Kegiatan','monitoring/persiapan');
+ if(h(/transport for participants|utusan|kepala puskesmas|tenaga kesehatan hewan|pengawas benih|nakes|perwakilan|opd|pengganti transportasi/))return o('Transport Peserta','peserta/undangan');
+ if(h(/surveyor/))return o('Transport Tim Kegiatan','transport surveyor');
+ if(h(/^biaya transportasi [a-z.\s]{3,35}$/)&&!/persiapan|kegiatan/.test(s))return o('Transport Peserta','transport nama saja (kegiatan)');
+ if(base.kom==='Bantuan untuk Penerima Manfaat'||base.kom==='Bahan & Perlengkapan Kegiatan'||base.kom==='Jasa Pendukung'||base.kom==='Konsumsi')return {...base,conf:'tinggi'};
+ if(/Transport (Peserta|Tim)|Insentif|Operasional/.test(base.kom)&&!/umum/.test(base.rule||''))return {...base,conf:'tinggi'};
+ return base};
+W.classify8 = function(item,keg){
+ const s=(item||'').toLowerCase().replace(/\s+/g,' ');const h=re=>re.test(s);const KG='Biaya Kegiatan';const o=(kom,rule)=>({kel:KG,kom,conf:'tinggi',rule});
+ if(h(/sopir/))return o('Operasional Kendaraan','sopir');
+ if(h(/sewa transport tim|sewa .*\(car\)/))return o('Operasional Kendaraan','sewa mobil');
+ if(h(/^grab|grab hotel|bandara/)&&!h(/penginapan|akomodasi/))return o('Transport Tim Kegiatan','perjalanan tim');
+ if(h(/tiket/)&&h(/orangtua|orang tua|anak /)&&/tiket bagi anak|operasi|berobat/.test((keg||'').toLowerCase()+s))return o('Layanan Kesehatan & Terapi','tiket medis');
+ if(h(/penganti|pengganti/)&&h(/\blc\b|orang/)&&!h(/media/))return o('Transport Peserta','pengganti transport');
+ if(h(/(cetak|banner|standing banner)/)&&h(/banner|cetak/)&&!h(/spanduk modal/))return o('Dokumentasi, Cetak & Publikasi','cetak');
+ return W.classify7(item,keg)};
+W.classify9 = function(item,keg){
+ if(/^\s*biaya cadangan\s*$/i.test(item||''))return {kel:'Biaya Kegiatan',kom:'Paket Kegiatan (tanpa rincian)',conf:'tinggi',rule:'biaya cadangan = item kegiatan'};
+ return W.classify8(item,keg)};
+W.classify10 = function(item,keg){
+ const s=(item||'').toLowerCase();
+ if(/transport dan pulsa staf/.test(s))return {kel:'Biaya Staf Bulanan',kom:'Transport Bulanan Staf',conf:'tinggi',rule:'transport+pulsa staf bulanan'};
+ if(/pulsa|komunikasi/.test(s)&&!/staf|transport|atk|pembentukan asosiasi|koperasi/.test(s)&&!/telpon|telepon|internet/.test(s))return {kel:'Biaya Kegiatan',kom:'Komunikasi Kegiatan',conf:'tinggi',rule:'pulsa kegiatan'};
+ return W.classify9(item,keg)};
+// Gabungan: transport bulanan staf + pulsa/komunikasi staf = satu komponen
+W.classify = function(item,keg){const r=W.classify10(item,keg);if(r.kom==='Transport Bulanan Staf'||r.kom==='Komunikasi Staf')return {...r,kom:'Transport & Komunikasi Staf'};return r};
+var _memo = Object.create(null);
+window.klasifikasiBiaya = function(item, keg){
+  var key = (item || '') + '\u0001' + (keg || '');
+  var h = _memo[key];
+  if (!h) { h = W.classify(item || '', keg || ''); _memo[key] = h; }
+  return h;
 };
+window.classifyItem = function(item, keg){ return window.klasifikasiBiaya(item, keg).kom; };
+window.classifyKelompok = function(item, keg){ return window.klasifikasiBiaya(item, keg).kel; };
+})();
 
 
 /* ═══════════════════════════════════════════════
