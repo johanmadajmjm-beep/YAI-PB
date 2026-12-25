@@ -51,15 +51,22 @@
 </div>
 <script>
 (function () {
-  function nama() {
+  function sesi() {
     try {
       var s = JSON.parse(sessionStorage.getItem('yai_auth_v2') || 'null');
-      return (s && s.token && s.display) ? String(s.display) : '';
-    } catch (e) { return ''; }
+      return (s && s.token) ? s : null;
+    } catch (e) { return null; }
+  }
+  function nama() {
+    var s = sesi();
+    return (s && s.display) ? String(s.display) : '';
   }
   function isi() {
     var el = document.getElementById('welcome-title');
     if (!el) return;
+    /* Layar sambutan hanya tampil bila sudah login; sebelum login halaman masuk yang tampil */
+    var lo = document.getElementById('loading-overlay');
+    if (lo) lo.style.display = sesi() ? '' : 'none';
     el.textContent = '';
     var n = 0;
     var kata = ['SELAMAT', 'DATANG'];
