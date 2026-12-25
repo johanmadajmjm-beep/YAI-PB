@@ -568,7 +568,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <div class="ph-title">Analisis Data</div>
-          <div class="ph-sub">Cross-analysis PJUM × Beneficiary — temuan, efisiensi, cakupan</div>
+          <div class="ph-sub">Perbandingan tahunan, profil penerima manfaat, tren dan kualitas data</div>
         </div>
         <div class="export-bar">
           <button class="btn-export" title="Export PDF" onclick="exportAnalitikPDF()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg></button>
@@ -601,18 +601,6 @@
             <div class="chart-wrap h260"><canvas id="ach-bd-benef"></canvas></div>
           </div>
         </div>
-        <div class="chart-grid g2">
-          <div class="chart-card">
-            <div class="chart-title">Perubahan Biaya PJUM Bulan ke Bulan</div>
-            <div class="chart-sub">Persentase terhadap bulan sebelumnya, 18 bulan terakhir</div>
-            <div class="chart-wrap h220"><canvas id="ach-bd-mom-pjum"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-title">Perubahan Benef Unik Bulan ke Bulan</div>
-            <div class="chart-sub">Persentase terhadap bulan sebelumnya, 18 bulan terakhir</div>
-            <div class="chart-wrap h220"><canvas id="ach-bd-mom-benef"></canvas></div>
-          </div>
-        </div>
         <div class="chart-card" style="margin-bottom:14px">
           <div class="chart-title">Peta Panas Biaya PJUM (Bulan x Tahun)</div>
           <div class="chart-sub">Warna makin pekat berarti biaya makin tinggi</div>
@@ -632,36 +620,14 @@
           </div>
           <div id="ach-bd-cmp"></div>
         </div>
-      </div>
-
-      <!-- 1. Efisiensi Program -->
-      <div class="chart-card" style="margin-bottom:14px">
-        <div class="chart-title">Efisiensi Biaya per Beneficiary (Rp/Orang)</div>
-        <div class="chart-sub">Ranking program — lebih rendah berarti lebih efisien</div>
-        <div class="chart-wrap h260"><canvas id="ach-efisiensi"></canvas></div>
-      </div>
-
-      <!-- 1b. Overlap + Kuadran (baru) -->
-      <div class="chart-grid g2">
-        <div class="chart-card">
-          <div class="chart-title">Overlap Beneficiary Antar Program</div>
-          <div class="chart-sub">Berapa program diterima tiap orang — kedalaman vs keluasan intervensi</div>
-          <div class="donut-wrap" style="margin-top:10px;height:200px">
-            <div class="donut-chart-area" style="width:140px;height:140px;position:relative;flex-shrink:0">
-              <canvas id="ach-overlap" width="140" height="140"></canvas>
-              <div class="donut-center"><div class="dc-val" id="ach-overlap-total">—</div><div class="dc-lbl">Benef Unik</div></div>
-            </div>
-            <div class="donut-legend" id="ach-overlap-legend"></div>
-          </div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-title">Kuadran Program: Jangkauan vs Biaya</div>
-          <div class="chart-sub">Kanan-bawah ideal (jangkauan tinggi, biaya rendah) — kiri-atas perlu evaluasi</div>
-          <div class="chart-wrap h220"><canvas id="ach-kuadran"></canvas></div>
+        <div class="chart-card" style="margin-bottom:14px">
+          <div class="chart-title">Perbandingan Staf: Beban vs Biaya</div>
+          <div class="chart-sub">Benef unik (oranye) vs biaya PJUM (biru) — dual axis</div>
+          <div class="chart-wrap h260"><canvas id="ach-staf-compare"></canvas></div>
         </div>
       </div>
 
-      <!-- 3. Cross-Tab + Gender -->
+      <!-- 3. Profil Benef: Kategori x Kabupaten + Gender -->
       <div class="chart-grid g2">
         <div class="chart-card">
           <div class="chart-title">Cross-Tab: Kategori × Kabupaten</div>
@@ -672,20 +638,6 @@
           <div class="chart-title">Rasio Gender per Program</div>
           <div class="chart-sub">Perbandingan L / P di setiap program</div>
           <div class="chart-wrap h260"><canvas id="ach-gender-prog"></canvas></div>
-        </div>
-      </div>
-
-      <!-- 4. Cakupan Wilayah + Staf -->
-      <div class="chart-grid g2">
-        <div class="chart-card">
-          <div class="chart-title">Cakupan Wilayah per Desa</div>
-          <div class="chart-sub">Berapa program yang melayani setiap desa — highlight under-served</div>
-          <div id="ach-coverage" style="margin-top:8px"></div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-title">Perbandingan Staf: Beban vs Biaya</div>
-          <div class="chart-sub">Benef unik (oranye) vs biaya PJUM (biru) — dual axis</div>
-          <div class="chart-wrap h260"><canvas id="ach-staf-compare"></canvas></div>
         </div>
       </div>
 
@@ -704,18 +656,6 @@
 
       </div><!-- /analitik-main -->
 
-      <aside class="insight-rail">
-        <div class="rail-card">
-          <div class="rail-head">
-            <div class="rail-head-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg></div>
-            <div>
-              <div class="rail-title">Insight Otomatis</div>
-              <div class="rail-sub">Dihitung langsung dari data</div>
-            </div>
-          </div>
-          <div class="rail-body" id="analitik-rail"></div>
-        </div>
-      </aside>
       </div><!-- /analitik-layout -->
     </div>
 
@@ -926,8 +866,8 @@
 <script src="js/dashboard.js?v=20261225k1"></script>
 <script src="js/benef.js?v=20261215b1"></script>
 <script src="js/pjum.js?v=20261225k5"></script>
-<script src="js/pages.js?v=20261215c2"></script>
-<script src="js/tabs.js?v=20261225k3"></script>
+<script src="js/pages.js?v=20261225m1"></script>
+<script src="js/tabs.js?v=20261225m1"></script>
 <script src="js/ai-assistant.js?v=20261213r2"></script>
 </body>
 </html>
