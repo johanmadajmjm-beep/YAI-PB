@@ -82,7 +82,7 @@
 
   function sesuaiTab(d, tab) {
     if (tab === 'koordinator') return d.peran === 'koordinator';
-    if (d.peran !== 'staf') return false;
+    if (d.peran !== 'staf' && d.peran !== 'finance') return false;
     return tab === 'semua' || d.status === tab;
   }
   function hitung(tab) {
@@ -125,15 +125,15 @@
       if (kor) {
         aksi = d.status === 'ya' ? '<button data-aksi="reset">Reset sandi</button>' : '';
       } else if (d.status === 'menunggu') {
-        aksi = '<button class="ya" data-aksi="setuju">Setujui</button><button class="tidak" data-aksi="tolak">Tolak</button>';
+        aksi = '<button class="ya" data-aksi="setuju">Setujui</button><button class="ya" data-aksi="setujuFinance">Setujui sebagai Finance</button><button class="tidak" data-aksi="tolak">Tolak</button>';
       } else if (d.status === 'ya') {
-        aksi = '<button data-aksi="reset">Reset sandi</button><button class="tidak" data-aksi="cabut">Cabut akses</button>';
+        aksi = '<button data-aksi="reset">Reset sandi</button>' + (d.peran === 'staf' ? '<button data-aksi="setujuFinance">Jadikan Finance</button>' : '') + '<button class="tidak" data-aksi="cabut">Cabut akses</button>';
       } else {
         aksi = '<button class="ya" data-aksi="setuju">Setujui</button>';
       }
       var ket = d.pada ? esc(d.pada) + (d.oleh ? ' oleh ' + esc(d.oleh) : '') : '—';
       return '<tr data-email="' + esc(d.email) + '">' +
-        '<td><b>' + esc(d.nama) + '</b></td>' +
+        '<td><b>' + esc(d.nama) + '</b>' + (d.peran === 'finance' ? ' <span class="pg-badge pg-ok">Finance</span>' : '') + '</td>' +
         '<td>' + esc(d.email) + '</td>' +
         '<td><span class="pg-badge ' + st.cls + '">' + esc(st.label) + '</span></td>' +
         '<td>' + esc(kor ? '—' : (d.dibuat || '—')) + '</td>' +
@@ -169,6 +169,7 @@
     if (aksi === 'reset') { resetSandi(email, nama); return; }
     var tanya = {
       setuju: 'Setujui pendaftaran ' + nama + ' (' + email + ')?\nPersetujuan ini berlaku sekali; staf berikutnya masuk tanpa konfirmasi ulang.',
+      setujuFinance: 'Setujui ' + nama + ' (' + email + ') sebagai FINANCE?\nFinance melihat semua program, hanya data PJUM. Data Benef tidak ditampilkan. Jika akun sedang masuk, ia harus masuk ulang.',
       tolak:  'Tolak pendaftaran ' + nama + ' (' + email + ')?',
       cabut:  'Cabut akses ' + nama + ' (' + email + ')?\nStaf langsung keluar dari dashboard dan tidak bisa masuk lagi sampai disetujui kembali.'
     }[aksi];
@@ -176,7 +177,7 @@
     pesan('', '');
     panggil({ action: 'dbStafKeputusan', email: email, keputusan: aksi }).then(function(res) {
       if (!res || !res.ok) { pesan((res && res.error) || 'Gagal menyimpan keputusan.', 'err'); return; }
-      pesan({ setuju: 'Akun ' + nama + ' disetujui.', tolak: 'Pendaftaran ' + nama + ' ditolak.', cabut: 'Akses ' + nama + ' dicabut.' }[aksi], 'ok');
+      pesan({ setuju: 'Akun ' + nama + ' disetujui.', setujuFinance: 'Akun ' + nama + ' disetujui sebagai Finance.', tolak: 'Pendaftaran ' + nama + ' ditolak.', cabut: 'Akses ' + nama + ' dicabut.' }[aksi], 'ok');
       return muat(true);
     }).catch(function(e) {
       if (e && e.message === 'sesi') return;
