@@ -7,7 +7,7 @@
 <title>YAI — Executive Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <script>try{if(localStorage.getItem('yai-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
-<link rel="stylesheet" href="css/style.css?v=20261225p1"/>
+<link rel="stylesheet" href="css/style.css?v=20261225q1"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -37,7 +37,7 @@
       <button class="nav-item" data-page="wilayah"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span> Cakupan Wilayah</button>
       <button class="nav-item" data-page="analitik"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span> Analisis Data</button>
       <button class="nav-item" data-page="laporan"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></span> Pusat Laporan</button>
-      <button class="nav-item" data-page="persetujuan" id="nav-persetujuan" style="display:none"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg></span> Persetujuan <span id="nav-persetujuan-n" style="display:none">0</span></button>
+      <button class="nav-item" data-page="pengaturan" id="nav-pengaturan"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Pengaturan <span id="nav-persetujuan-n" style="display:none">0</span></button>
       <button class="nav-item" data-page="tentang"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span> Tentang</button>
     </nav>
     <div class="sidebar-quote">
@@ -57,10 +57,10 @@
     <div class="topbar-title" id="topbar-title">Beranda</div>
     <div class="topbar-right">
       <div class="topbar-date"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> <span id="topbar-date-val">—</span></div>
-      <button class="refresh-btn" id="btn-refresh">
+      <button class="refresh-btn" id="btn-refresh" title="Refresh data" aria-label="Refresh data">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <path d="M1 4v6h6M23 20v-6h-6M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
-        </svg> Refresh
+        </svg>
       </button>
       <div class="topbar-icon-btn theme-toggle" id="btn-theme" role="button" tabindex="0" aria-label="Ganti ke tema gelap" aria-pressed="false" title="Ganti tema">
         <svg class="ico-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -736,13 +736,16 @@
     </div>
 
     <!-- ════════════════════ TENTANG ════════════════════ -->
-    <div id="page-persetujuan" class="page">
+    <div id="page-pengaturan" class="page">
       <div class="page-header">
         <div class="page-header-left">
-          <div class="ph-title">Persetujuan Akun Staf</div>
-          <div class="ph-sub">Setujui atau tolak staf yang mendaftar. Persetujuan hanya sekali; setelah itu staf masuk tanpa konfirmasi ulang.</div>
+          <div class="ph-title">Pengaturan</div>
+          <div class="ph-sub">Persetujuan akun staf dan pengaturan sandi</div>
         </div>
       </div>
+      <div class="tabs-bar no-tools" id="set-tabs"></div>
+      <div id="set-persetujuan" style="display:none">
+      <p class="about-p" style="margin:0 0 12px">Setujui atau tolak staf yang mendaftar. Persetujuan hanya sekali; setelah itu staf masuk tanpa konfirmasi ulang.</p>
       <div id="pg-pesan"></div>
       <div id="pg-tabs"></div>
       <div class="table-card">
@@ -756,6 +759,22 @@
             <thead><tr><th>Nama</th><th>Email</th><th>Status</th><th>Mendaftar</th><th>Disetujui</th><th>Aksi</th></tr></thead>
             <tbody id="pg-body"></tbody>
           </table>
+        </div>
+      </div>
+    
+      </div>
+      <div id="set-sandi" style="display:none">
+        <div class="chart-card set-form">
+          <div class="chart-title">Pengaturan Sandi</div>
+          <div class="chart-sub">Sandi baru minimal 8 karakter dan tidak memuat nama pengguna. Lupa sandi lama? Hubungi admin untuk reset.</div>
+          <label for="set-pw-old">Sandi lama</label>
+          <input type="password" id="set-pw-old" autocomplete="current-password">
+          <label for="set-pw-new">Sandi baru</label>
+          <input type="password" id="set-pw-new" autocomplete="new-password">
+          <label for="set-pw-new2">Ulangi sandi baru</label>
+          <input type="password" id="set-pw-new2" autocomplete="new-password">
+          <div id="set-pw-msg"></div>
+          <button type="button" id="set-pw-save">Simpan sandi</button>
         </div>
       </div>
     </div>
@@ -811,7 +830,7 @@
           <ul class="about-list">
             <li><b>Admin</b><span>Melihat semua program.</span></li>
             <li><b>Koordinator</b><span>Hanya melihat program miliknya.</span></li>
-            <li><b>Ubah sandi</b><span>Lewat tombol kunci di bilah atas. Sandi lama diperlukan.</span></li>
+            <li><b>Ubah sandi</b><span>Lewat menu Pengaturan, tab Pengaturan Sandi. Sandi lama diperlukan.</span></li>
             <li><b>Lupa sandi</b><span>Hubungi admin untuk mengatur ulang.</span></li>
             <li><b>Kerahasiaan</b><span>Jaga akun dan jangan bagikan sandi.</span></li>
           </ul>
@@ -861,9 +880,9 @@
 <script src="js/charts.js?v=20261212r3"></script>
 <script src="js/report-lib.js?v=20260723r12"></script>
 <script src="js/export.js?v=20261225k1"></script>
-<script src="js/auth.js?v=20261225s1"></script>
-<script src="js/persetujuan.js?v=20261225s1"></script>
-<script src="js/app.js?v=20261225s1"></script>
+<script src="js/auth.js?v=20261225t1"></script>
+<script src="js/persetujuan.js?v=20261225t1"></script>
+<script src="js/app.js?v=20261225t1"></script>
 <script src="js/dashboard.js?v=20261225p1"></script>
 <script src="js/benef.js?v=20261215b1"></script>
 <script src="js/pjum.js?v=20261225k5"></script>
