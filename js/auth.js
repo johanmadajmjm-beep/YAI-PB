@@ -566,12 +566,15 @@ function setMode(mode) {
   var errEl = document.getElementById('yai-login-err');
   var info  = document.getElementById('yai-login-info');
   if (f2)    f2.style.display    = (daftar || staf) ? '' : 'none';
-  if (fNama) fNama.style.display = staf ? '' : 'none';
+  if (fNama) fNama.style.display = (staf || daftar) ? '' : 'none';
+  var lblN = document.querySelector('label[for="yai-nama"]');
+  if (lblN) lblN.textContent = daftar ? 'Nama koordinator' : 'Nama';
   /* Pendaftaran staf: Nama dulu, baru Email. Mode lain: urutan semula. */
   if (fNama && usr && usr.closest) {
     var fUsr = usr.closest('.field');
     if (fUsr && fUsr.parentNode) {
-      if (staf) fUsr.parentNode.insertBefore(fNama, fUsr);
+      fUsr.style.display = daftar ? 'none' : '';
+      if (staf || daftar) fUsr.parentNode.insertBefore(fNama, fUsr);
       else fUsr.parentNode.insertBefore(fNama, fUsr.nextSibling);
     }
   }
@@ -586,7 +589,7 @@ function setMode(mode) {
   if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
   if (info) {
     if (daftar) {
-      info.textContent = 'Pendaftaran hanya untuk koordinator yang akunnya belum memiliki sandi. Buat sandi minimal 8 karakter dan jangan memuat nama pengguna.';
+      info.textContent = 'Pilih nama koordinator dari daftar (hanya akun yang belum memiliki sandi). Buat sandi minimal 8 karakter dan jangan memuat nama pengguna.';
       info.style.display = 'block';
     } else if (staf) {
       info.textContent = 'Pilih nama Anda dari daftar, isi email, lalu buat sandi (minimal 8 karakter). Berlaku untuk staf, koordinator, dan finance: admin menetapkan peran (dan program untuk koordinator) saat menyetujui. Akun baru bisa dipakai setelah disetujui admin. Persetujuan hanya sekali.';
@@ -596,6 +599,8 @@ function setMode(mode) {
     }
   }
   if (staf) muatNamaStaf();
+  else if (daftar) muatNamaKoordinator();
+  cekLinkKoordinator();
 }
 
 /* Daftar nama staf untuk dropdown pendaftaran (dari server, sama dengan filter Staf) */
@@ -629,6 +634,42 @@ function muatNamaStaf() {
     if (sel) sel.innerHTML = '<option value="">Daftar nama tidak tersedia</option>';
     tampilErrLogin('Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.');
   });
+}
+
+/* Dropdown pendaftaran koordinator lama: hanya akun koordinator yang belum punya sandi */
+var _namaKor = null;
+function muatNamaKoordinator() {
+  var sel = document.getElementById('yai-nama');
+  if (_namaKor) { isiDropdownNama(_namaKor); return; }
+  if (sel) sel.innerHTML = '<option value="">Memuat daftar nama…</option>';
+  callServer({ action: 'dbKoordinatorList' }).then(function(res) {
+    _namaKor = (res && res.ok && res.nama) ? res.nama : [];
+    isiDropdownNama(_namaKor);
+    if (!_namaKor.length) tampilErrLogin('Semua koordinator sudah punya sandi. Silakan masuk, atau gunakan Daftar akun baru.');
+  }).catch(function() {
+    if (sel) sel.innerHTML = '<option value="">Daftar nama tidak tersedia</option>';
+    tampilErrLogin('Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.');
+  });
+}
+/* Link koordinator lama hanya tampil bila masih ada koordinator yang belum punya sandi */
+function cekLinkKoordinator() {
+  var l = document.getElementById('yai-link-daftar');
+  if (!l) return;
+  var titik = l.nextSibling;
+  var tampil = function(ya) {
+    l.style.display = ya ? '' : 'none';
+    if (titik && titik.style) titik.style.display = ya ? '' : 'none';
+  };
+  if (_mode === 'daftar') { tampil(true); return; }
+  if (_namaKor === null) {
+    tampil(false);
+    callServer({ action: 'dbKoordinatorList' }).then(function(res) {
+      _namaKor = (res && res.ok && res.nama) ? res.nama : [];
+      tampil(_namaKor.length > 0);
+    }).catch(function() {});
+    return;
+  }
+  tampil(_namaKor.length > 0);
 }
 
 function tampilLupa() {
@@ -726,7 +767,8 @@ function handleDaftar() {
   var pwd2El = document.getElementById('yai-password2');
   var errEl  = document.getElementById('yai-login-err');
 
-  var username = (usrEl.value || '').trim().toLowerCase();
+  var namaKorEl = document.getElementById('yai-nama');
+  var username = ((namaKorEl && namaKorEl.value) || '').trim().toLowerCase();
   var password = (pwdEl.value || '').trim();
   var ulang    = (pwd2El.value || '').trim();
 
@@ -734,7 +776,7 @@ function handleDaftar() {
   errEl.textContent   = '';
 
   if (!username || !password || !ulang) {
-    tampilErrLogin('Username, password, dan ulangi password wajib diisi.');
+    tampilErrLogin('Pilih nama, lalu isi password dan ulangi password.');
     return;
   }
   if (password !== ulang) {
