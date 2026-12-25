@@ -1,0 +1,244 @@
+/* ═══════════════════════════════════════════════════════════════
+   persetujuan.js — Halaman "Persetujuan" (khusus admin)
+   Admin menyetujui / menolak pendaftaran staf. Persetujuan berlaku
+   sekali: setelah disetujui, staf masuk tanpa konfirmasi ulang.
+   Status dikelola server (GAS) — halaman ini hanya menampilkan dan
+   mengirim keputusan; server menolak bila sesi bukan admin.
+═══════════════════════════════════════════════════════════════ */
+(function() {
+  'use strict';
+
+  var _daftar = [];
+  var _tab    = 'menunggu';
+  var _sibuk  = false;
+
+  var STATUS = {
+    menunggu: { label: 'Menunggu',   cls: 'pg-wait' },
+    ya:       { label: 'Aktif',      cls: 'pg-ok'   },
+    ditolak:  { label: 'Ditolak',    cls: 'pg-no'   },
+    tidak:    { label: 'Dicabut',    cls: 'pg-off'  }
+  };
+  var TABS = [
+    ['menunggu', 'Menunggu'], ['ya', 'Staf aktif'], ['ditolak', 'Ditolak'], ['tidak', 'Dicabut'], ['semua', 'Semua staf'], ['koordinator', 'Koordinator']
+  ];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function gayaHalaman() {
+    if (document.getElementById('pg-style')) return;
+    var st = document.createElement('style');
+    st.id = 'pg-style';
+    st.textContent = [
+      '#pg-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}',
+      '#pg-tabs button{padding:6px 13px;border-radius:99px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;}',
+      '#pg-tabs button.on{background:var(--orange-lt);border-color:var(--orange);color:var(--orange-text);}',
+      '#pg-tabs .n{margin-left:5px;font-weight:800;opacity:.8;}',
+      '.pg-badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:10.5px;font-weight:800;}',
+      '.pg-wait{background:var(--yellow-lt);color:#92400E;}',
+      '.pg-ok{background:var(--green-lt);color:var(--green-text);}',
+      '.pg-no{background:#FEE2E2;color:#991B1B;}',
+      '.pg-off{background:var(--surface-2);color:var(--text3);}',
+      '.pg-act button{padding:5px 11px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-right:5px;}',
+      '.pg-act button.ya{background:var(--green);border-color:transparent;color:#fff;}',
+      '.pg-act button.tidak{color:#991B1B;border-color:#FCA5A5;}',
+      '.pg-act button:disabled{opacity:.55;cursor:not-allowed;}',
+      '#pg-pesan{display:none;margin-bottom:12px;padding:9px 13px;border-radius:9px;font-size:12.5px;}',
+      '#pg-pesan.err{display:block;background:#FEE2E2;color:#991B1B;}',
+      '#pg-pesan.ok{display:block;background:var(--green-lt);color:var(--green-text);}',
+      '#pg-kosong{padding:26px 14px;text-align:center;color:var(--text3);font-size:12.5px;}',
+      '#pg-modal{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px;}',
+      '#pg-modal .pg-box{width:100%;max-width:380px;box-sizing:border-box;background:var(--card);color:var(--text);border-radius:14px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35);}',
+      '#pg-modal h3{margin:0 0 4px;font-size:16px;}',
+      '#pg-modal p{margin:0 0 10px;font-size:12.5px;color:var(--text3);line-height:1.5;}',
+      '#pg-modal .pg-sandi{font-family:ui-monospace,Consolas,monospace;font-size:20px;font-weight:800;letter-spacing:1px;text-align:center;padding:14px;margin:6px 0 12px;border-radius:10px;background:var(--surface-2);user-select:all;}',
+      '#pg-modal .pg-cat{color:#92400E;}',
+      '.pg-mact{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;}',
+      '.pg-mact button{padding:9px 16px;border-radius:9px;border:1px solid var(--border);background:transparent;color:inherit;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}',
+      '.pg-mact button.pri{background:var(--btn-2);border-color:transparent;color:#fff;}',
+      '#nav-persetujuan-n{margin-left:auto;min-width:18px;padding:1px 6px;border-radius:99px;background:var(--orange);color:#fff;font-size:10.5px;font-weight:800;text-align:center;}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function pesan(teks, jenis) {
+    var el = document.getElementById('pg-pesan');
+    if (!el) return;
+    el.className = teks ? jenis : '';
+    el.textContent = teks || '';
+  }
+
+  function panggil(body) {
+    var s = window.AUTH && window.AUTH.getSession ? window.AUTH.getSession() : null;
+    body.token = s ? s.token : '';
+    return callServer(body).then(function(res) {
+      if (res && res.kode === 'TOKEN') { window.AUTH.expire(); throw new Error('sesi'); }
+      return res;
+    });
+  }
+
+  function sesuaiTab(d, tab) {
+    if (tab === 'koordinator') return d.peran === 'koordinator';
+    if (d.peran !== 'staf') return false;
+    return tab === 'semua' || d.status === tab;
+  }
+  function hitung(tab) {
+    return _daftar.filter(function(d) { return sesuaiTab(d, tab); }).length;
+  }
+
+  function perbaruiLencana() {
+    var n = hitung('menunggu');
+    var el = document.getElementById('nav-persetujuan-n');
+    if (!el) return;
+    el.textContent = n;
+    el.style.display = n > 0 ? '' : 'none';
+  }
+
+  function gambar() {
+    var tabs = document.getElementById('pg-tabs');
+    var body = document.getElementById('pg-body');
+    var count = document.getElementById('pg-count');
+    if (!tabs || !body) return;
+
+    tabs.innerHTML = TABS.map(function(t) {
+      return '<button type="button" data-tab="' + t[0] + '" class="' + (t[0] === _tab ? 'on' : '') + '">' +
+        esc(t[1]) + '<span class="n">' + hitung(t[0]) + '</span></button>';
+    }).join('');
+
+    var baris = _daftar.filter(function(d) { return sesuaiTab(d, _tab); });
+    if (count) count.textContent = baris.length + ' akun';
+
+    if (!baris.length) {
+      body.innerHTML = '<tr><td colspan="6"><div id="pg-kosong">Tidak ada akun pada daftar ini.</div></td></tr>';
+      return;
+    }
+    body.innerHTML = baris.map(function(d) {
+      var st = STATUS[d.status] || { label: d.status, cls: 'pg-off' };
+      var kor = d.peran === 'koordinator';
+      if (kor && d.status === 'ya' && !d.punyaSandi) st = { label: 'Belum buat sandi', cls: 'pg-wait' };
+      var aksi = '';
+      if (kor) {
+        aksi = d.status === 'ya' ? '<button data-aksi="reset">Reset sandi</button>' : '';
+      } else if (d.status === 'menunggu') {
+        aksi = '<button class="ya" data-aksi="setuju">Setujui</button><button class="tidak" data-aksi="tolak">Tolak</button>';
+      } else if (d.status === 'ya') {
+        aksi = '<button data-aksi="reset">Reset sandi</button><button class="tidak" data-aksi="cabut">Cabut akses</button>';
+      } else {
+        aksi = '<button class="ya" data-aksi="setuju">Setujui</button>';
+      }
+      var ket = d.pada ? esc(d.pada) + (d.oleh ? ' oleh ' + esc(d.oleh) : '') : '—';
+      return '<tr data-email="' + esc(d.email) + '">' +
+        '<td><b>' + esc(d.nama) + '</b></td>' +
+        '<td>' + esc(d.email) + '</td>' +
+        '<td><span class="pg-badge ' + st.cls + '">' + esc(st.label) + '</span></td>' +
+        '<td>' + esc(kor ? '—' : (d.dibuat || '—')) + '</td>' +
+        '<td>' + (kor ? '—' : ket) + '</td>' +
+        '<td class="pg-act">' + aksi + '</td></tr>';
+    }).join('');
+  }
+
+  function muat(diam) {
+    if (_sibuk) return Promise.resolve();
+    _sibuk = true;
+    if (!diam) pesan('', '');
+    return panggil({ action: 'dbStafAntrean' }).then(function(res) {
+      if (!res || !res.ok) { if (!diam) pesan((res && res.error) || 'Gagal memuat daftar.', 'err'); return; }
+      _daftar = res.daftar || [];
+      /* Urut: menunggu dulu, lalu yang terbaru */
+      var urut = { menunggu: 0, ya: 1, ditolak: 2, tidak: 3 };
+      _daftar.sort(function(a, b) {
+        var x = (urut[a.status] != null ? urut[a.status] : 9) - (urut[b.status] != null ? urut[b.status] : 9);
+        return x || String(b.dibuat).localeCompare(String(a.dibuat));
+      });
+      perbaruiLencana();
+      gambar();
+    }).catch(function(e) {
+      if (e && e.message === 'sesi') return;
+      if (!diam) pesan('Tidak dapat terhubung ke server. Coba lagi.', 'err');
+    }).then(function() { _sibuk = false; });
+  }
+
+  function putuskan(email, aksi) {
+    var d = _daftar.filter(function(x) { return x.email === email; })[0];
+    var nama = d ? d.nama : email;
+    if (aksi === 'reset') { resetSandi(email, nama); return; }
+    var tanya = {
+      setuju: 'Setujui pendaftaran ' + nama + ' (' + email + ')?\nPersetujuan ini berlaku sekali; staf berikutnya masuk tanpa konfirmasi ulang.',
+      tolak:  'Tolak pendaftaran ' + nama + ' (' + email + ')?',
+      cabut:  'Cabut akses ' + nama + ' (' + email + ')?\nStaf langsung keluar dari dashboard dan tidak bisa masuk lagi sampai disetujui kembali.'
+    }[aksi];
+    if (!tanya || !confirm(tanya)) return;
+    pesan('', '');
+    panggil({ action: 'dbStafKeputusan', email: email, keputusan: aksi }).then(function(res) {
+      if (!res || !res.ok) { pesan((res && res.error) || 'Gagal menyimpan keputusan.', 'err'); return; }
+      pesan({ setuju: 'Akun ' + nama + ' disetujui.', tolak: 'Pendaftaran ' + nama + ' ditolak.', cabut: 'Akses ' + nama + ' dicabut.' }[aksi], 'ok');
+      return muat(true);
+    }).catch(function(e) {
+      if (e && e.message === 'sesi') return;
+      pesan('Tidak dapat terhubung ke server. Coba lagi.', 'err');
+    });
+  }
+
+  /* Reset sandi (staf / koordinator): sandi sementara tampil sekali untuk admin */
+  function resetSandi(email, nama) {
+    if (!confirm('Reset sandi ' + nama + ' (' + email + ')?\nSandi lama tidak berlaku lagi dan perangkat yang sedang masuk akan keluar. Sandi sementara akan tampil sekali.')) return;
+    pesan('', '');
+    panggil({ action: 'dbAkunReset', email: email }).then(function(res) {
+      if (!res || !res.ok || !res.sandi) { pesan((res && res.error) || 'Gagal mereset sandi.', 'err'); return; }
+      tampilSandi(nama, email, res.sandi);
+    }).catch(function(e) {
+      if (e && e.message === 'sesi') return;
+      pesan('Tidak dapat terhubung ke server. Coba lagi.', 'err');
+    });
+  }
+
+  function tampilSandi(nama, email, sandi) {
+    var lama = document.getElementById('pg-modal');
+    if (lama && lama.parentNode) lama.parentNode.removeChild(lama);
+    var m = document.createElement('div');
+    m.id = 'pg-modal';
+    m.innerHTML = '<div class="pg-box" role="dialog" aria-modal="true">' +
+      '<h3>Sandi sementara</h3>' +
+      '<p>' + esc(nama) + ' (' + esc(email) + ')</p>' +
+      '<div class="pg-sandi" id="pg-sandi">' + esc(sandi) + '</div>' +
+      '<p class="pg-cat">Sandi ini hanya tampil sekali dan tidak tersimpan. Sampaikan lewat jalur pribadi (misalnya WhatsApp). Minta pemiliknya masuk lalu menggantinya lewat ikon kunci di pojok atas.</p>' +
+      '<div class="pg-mact"><button type="button" id="pg-salin">Salin</button><button type="button" class="pri" id="pg-tutup">Selesai</button></div></div>';
+    document.body.appendChild(m);
+    function tutup() {
+      var s = document.getElementById('pg-sandi'); if (s) s.textContent = '';
+      if (m.parentNode) m.parentNode.removeChild(m);
+    }
+    document.getElementById('pg-tutup').addEventListener('click', tutup);
+    document.getElementById('pg-salin').addEventListener('click', function() {
+      var b = this;
+      try {
+        navigator.clipboard.writeText(sandi).then(function() { b.textContent = 'Tersalin'; }, function() { b.textContent = 'Salin manual'; });
+      } catch (e) { b.textContent = 'Salin manual'; }
+    });
+  }
+
+  function pasang() {
+    var halaman = document.getElementById('page-persetujuan');
+    if (!halaman || halaman.dataset.siap) return;
+    halaman.dataset.siap = '1';
+    gayaHalaman();
+    halaman.addEventListener('click', function(e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      if (t.dataset.tab) { _tab = t.dataset.tab; gambar(); return; }
+      if (t.id === 'pg-muat') { muat(false); return; }
+      if (t.dataset.aksi) {
+        var tr = t.closest('tr');
+        if (tr) putuskan(tr.getAttribute('data-email'), t.dataset.aksi);
+      }
+    });
+  }
+
+  /* Dipanggil navigate() saat halaman dibuka */
+  window.muatPersetujuan = function() { pasang(); return muat(false); };
+  /* Dipanggil setelah login admin: isi lencana jumlah yang menunggu */
+  window.siapkanPersetujuan = function() { pasang(); return muat(true); };
+})();
