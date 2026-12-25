@@ -95,6 +95,8 @@
     if (!el) return;
     el.textContent = n;
     el.style.display = n > 0 ? '' : 'none';
+    var tb = document.getElementById('set-tab-badge');
+    if (tb) { tb.textContent = n; tb.style.display = n > 0 ? '' : 'none'; }
   }
 
   function gambar() {
@@ -204,7 +206,7 @@
       '<h3>Sandi sementara</h3>' +
       '<p>' + esc(nama) + ' (' + esc(email) + ')</p>' +
       '<div class="pg-sandi" id="pg-sandi">' + esc(sandi) + '</div>' +
-      '<p class="pg-cat">Sandi ini hanya tampil sekali dan tidak tersimpan. Sampaikan lewat jalur pribadi (misalnya WhatsApp). Minta pemiliknya masuk lalu menggantinya lewat ikon kunci di pojok atas.</p>' +
+      '<p class="pg-cat">Sandi ini hanya tampil sekali dan tidak tersimpan. Sampaikan lewat jalur pribadi (misalnya WhatsApp). Minta pemiliknya masuk lalu menggantinya lewat menu Pengaturan, tab Pengaturan Sandi.</p>' +
       '<div class="pg-mact"><button type="button" id="pg-salin">Salin</button><button type="button" class="pri" id="pg-tutup">Selesai</button></div></div>';
     document.body.appendChild(m);
     function tutup() {
@@ -221,7 +223,7 @@
   }
 
   function pasang() {
-    var halaman = document.getElementById('page-persetujuan');
+    var halaman = document.getElementById('page-pengaturan');
     if (!halaman || halaman.dataset.siap) return;
     halaman.dataset.siap = '1';
     gayaHalaman();
@@ -241,4 +243,93 @@
   window.muatPersetujuan = function() { pasang(); return muat(false); };
   /* Dipanggil setelah login admin: isi lencana jumlah yang menunggu */
   window.siapkanPersetujuan = function() { pasang(); return muat(true); };
+
+  /* ── Halaman Pengaturan: tab Persetujuan (admin) dan Pengaturan Sandi ── */
+  var _setTab = null;
+  function adalahAdmin() { return !!(window.AUTH && window.AUTH.isAdmin && window.AUTH.isAdmin()); }
+
+  function gayaSandi() {
+    if (document.getElementById('set-style')) return;
+    var st = document.createElement('style');
+    st.id = 'set-style';
+    st.textContent = [
+      '#set-tabs .tab-btn .n{margin-left:6px;min-width:18px;padding:1px 6px;border-radius:99px;background:var(--orange);color:#fff;font-size:10.5px;font-weight:800;display:inline-block;text-align:center;}',
+      '#set-sandi .set-form{max-width:460px;}',
+      '#set-sandi label{display:block;font-size:11.5px;font-weight:700;margin:14px 0 5px;color:var(--text2);}',
+      '#set-sandi input{width:100%;box-sizing:border-box;padding:10px 12px;font-size:14px;border:1.5px solid var(--border);border-radius:9px;background:var(--surface-2,transparent);color:var(--text);font-family:inherit;}',
+      '#set-sandi input:focus{outline:none;border-color:var(--orange);}',
+      '#set-pw-msg{display:none;margin-top:14px;padding:9px 12px;border-radius:9px;font-size:12.5px;line-height:1.45;}',
+      '#set-pw-msg.err{display:block;background:#FEE2E2;color:#991B1B;}',
+      '#set-pw-msg.ok{display:block;background:var(--green-lt);color:var(--green-text);}',
+      '#set-pw-save{margin-top:16px;padding:10px 20px;border-radius:9px;border:none;background:var(--btn-2,#C2410C);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}',
+      '#set-pw-save:disabled{opacity:.6;cursor:not-allowed;}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function pesanSandi(teks, jenis) {
+    var el = document.getElementById('set-pw-msg');
+    if (!el) return;
+    el.className = teks ? jenis : '';
+    el.textContent = teks || '';
+  }
+
+  function simpanSandi() {
+    var o = document.getElementById('set-pw-old'), n1 = document.getElementById('set-pw-new'), n2 = document.getElementById('set-pw-new2');
+    var btn = document.getElementById('set-pw-save');
+    var s = window.AUTH && window.AUTH.getSession ? window.AUTH.getSession() : null;
+    if (!o || !n1 || !n2 || !s) return;
+    var lama = o.value, baru = n1.value, ulang = n2.value;
+    if (!lama || !baru || !ulang) { pesanSandi('Semua kolom wajib diisi.', 'err'); return; }
+    if (baru !== ulang) { pesanSandi('Ulangi sandi baru tidak sama.', 'err'); return; }
+    if (baru.length < 8) { pesanSandi('Sandi baru minimal 8 karakter.', 'err'); return; }
+    if (s.username && baru.toLowerCase().indexOf(String(s.username).toLowerCase()) >= 0) { pesanSandi('Sandi baru tidak boleh memuat nama pengguna.', 'err'); return; }
+    if (baru === lama) { pesanSandi('Sandi baru harus berbeda dari sandi lama.', 'err'); return; }
+    btn.disabled = true;
+    pesanSandi('', '');
+    window.AUTH.ubahSandi(lama, baru).then(function(r) {
+      btn.disabled = false;
+      if (r && r.ok) { o.value = ''; n1.value = ''; n2.value = ''; }
+      pesanSandi(r ? r.pesan : 'Gagal mengubah sandi. Coba lagi.', r && r.ok ? 'ok' : 'err');
+    });
+  }
+
+  function tampilTabPengaturan(nama) {
+    if (nama === 'persetujuan' && !adalahAdmin()) nama = 'sandi';
+    _setTab = nama;
+    ['persetujuan', 'sandi'].forEach(function(k) {
+      var p = document.getElementById('set-' + k);
+      if (p) p.style.display = (k === nama) ? '' : 'none';
+      var b = document.querySelector('#set-tabs [data-set="' + k + '"]');
+      if (b) { b.classList.toggle('active', k === nama); b.setAttribute('aria-selected', k === nama ? 'true' : 'false'); }
+    });
+    if (nama === 'persetujuan') muat(false);
+  }
+
+  function pasangPengaturan() {
+    var bar = document.getElementById('set-tabs');
+    if (!bar || bar.dataset.siap) return;
+    bar.dataset.siap = '1';
+    gayaSandi();
+    var h = '<div class="tabs-list" role="tablist">';
+    if (adalahAdmin()) h += '<button type="button" role="tab" class="tab-btn" data-set="persetujuan">Persetujuan<span class="n" id="set-tab-badge" style="display:none">0</span></button>';
+    h += '<button type="button" role="tab" class="tab-btn" data-set="sandi">Pengaturan Sandi</button></div>';
+    bar.innerHTML = h;
+    bar.addEventListener('click', function(e) {
+      var b = e.target.closest ? e.target.closest('button[data-set]') : null;
+      if (b) tampilTabPengaturan(b.getAttribute('data-set'));
+    });
+    var simpan = document.getElementById('set-pw-save');
+    if (simpan) simpan.addEventListener('click', simpanSandi);
+    var f = document.getElementById('set-sandi');
+    if (f) f.addEventListener('keydown', function(e) { if (e.key === 'Enter') simpanSandi(); });
+    perbaruiLencana();
+  }
+
+  /* Dipanggil navigate() saat halaman Pengaturan dibuka */
+  window.bukaPengaturan = function() {
+    pasang();
+    pasangPengaturan();
+    tampilTabPengaturan(_setTab || (adalahAdmin() ? 'persetujuan' : 'sandi'));
+  };
 })();
