@@ -573,7 +573,6 @@ function setMode(mode) {
   if (fNama && usr && usr.closest) {
     var fUsr = usr.closest('.field');
     if (fUsr && fUsr.parentNode) {
-      fUsr.style.display = daftar ? 'none' : '';
       if (staf || daftar) fUsr.parentNode.insertBefore(fNama, fUsr);
       else fUsr.parentNode.insertBefore(fNama, fUsr.nextSibling);
     }
@@ -581,15 +580,15 @@ function setMode(mode) {
   if (btn)   btn.textContent  = staf ? 'Kirim pendaftaran' : (daftar ? 'Daftar' : 'Masuk');
   if (link)  link.textContent  = daftar ? 'Sudah punya akun? Masuk' : 'Koordinator lama: buat sandi';
   if (linkS) linkS.textContent = staf ? 'Sudah punya akun? Masuk' : 'Daftar akun baru';
-  if (lblU)  lblU.textContent  = staf ? 'Email' : (daftar ? 'Username' : 'Username / Email');
-  if (usr)   { usr.type = staf ? 'email' : 'text'; usr.autocomplete = staf ? 'email' : 'username'; }
+  if (lblU)  lblU.textContent  = (staf || daftar) ? 'Email' : 'Username / Email';
+  if (usr)   { usr.type = (staf || daftar) ? 'email' : 'text'; usr.autocomplete = (staf || daftar) ? 'email' : 'username'; }
   if (lbl)   lbl.textContent  = (daftar || staf) ? 'Password baru' : 'Password';
   if (pwd)   { pwd.autocomplete = (daftar || staf) ? 'new-password' : 'current-password'; pwd.value = ''; }
   if (pwd2)  pwd2.value = '';
   if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
   if (info) {
     if (daftar) {
-      info.textContent = 'Pilih nama koordinator dari daftar (hanya akun yang belum memiliki sandi). Buat sandi minimal 8 karakter dan jangan memuat nama pengguna.';
+      info.textContent = 'Pilih nama koordinator dari daftar (hanya akun yang belum memiliki sandi), isi email, lalu buat sandi minimal 8 karakter dan jangan memuat nama pengguna.';
       info.style.display = 'block';
     } else if (staf) {
       info.textContent = 'Pilih nama Anda dari daftar, isi email, lalu buat sandi (minimal 8 karakter). Berlaku untuk staf, koordinator, dan finance: admin menetapkan peran (dan program untuk koordinator) saat menyetujui. Akun baru bisa dipakai setelah disetujui admin. Persetujuan hanya sekali.';
@@ -791,7 +790,12 @@ function handleDaftar() {
     tampilErrLogin('Password tidak boleh memuat nama pengguna.');
     return;
   }
-  kirimAuth({ action: 'dbDaftar', username: username, sandi: password }, 'Mendaftar…');
+  var emailKor = ((usrEl && usrEl.value) || '').trim().toLowerCase();
+  if (!emailKor || !/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/.test(emailKor)) {
+    tampilErrLogin('Isi email yang valid.');
+    return;
+  }
+  kirimAuth({ action: 'dbDaftar', username: username, email: emailKor, sandi: password }, 'Mendaftar…');
 }
 
 /* Pendaftaran staf: akun dibuat berstatus "menunggu"; admin menyetujui sekali */
