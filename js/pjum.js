@@ -154,6 +154,44 @@ function renderPjumStats() {
   setCard('pstat-trx',d.length.toLocaleString(),'item pengeluaran');
   setCard('pstat-prog',Object.keys(progsS).length.toLocaleString(),Object.keys(kodeS).length+' kode kegiatan');
   setCard('pstat-staf',Object.keys(stafS).length.toLocaleString(),Object.keys(fileS).length+' file terupload');
+  renderPjumKelompok(d,total);
+}
+
+/* Kelompok biaya (3 kelompok besar) */
+var KELOMPOK_PJUM = [
+  {nama:'Biaya Staf Bulanan',  warna:'#3B82F6', card:'pstat-kel-staf'},
+  {nama:'Biaya Kegiatan',      warna:'#F97316', card:'pstat-kel-keg'},
+  {nama:'Biaya Kantor & Umum', warna:'#14B8A6', card:'pstat-kel-kantor'}
+];
+function kelompokSumPjum(d) {
+  var P=window.P, s={};
+  KELOMPOK_PJUM.forEach(function(k){s[k.nama]=0;});
+  d.forEach(function(r){
+    var k=classifyKelompok(r[P.item],r[P.kegiatan]);
+    if(s[k]===undefined) s[k]=0;
+    s[k]+=(parseFloat(r[P.jumlah])||0);
+  });
+  return s;
+}
+function renderPjumKelompok(d,total) {
+  var s=kelompokSumPjum(d);
+  var ids={'Biaya Staf Bulanan':'pkel-staf','Biaya Kegiatan':'pkel-keg','Biaya Kantor & Umum':'pkel-kantor'};
+  Object.keys(ids).forEach(function(k){
+    var v=s[k]||0;
+    setCard(ids[k],fmtShort(v),(total?(v/total*100).toFixed(1):'0.0')+'% dari total · '+fmt(v));
+  });
+}
+
+var _komWarnaCache={sig:-1,map:{}};
+function warnaKomponenPjum(kom,d) {
+  if(_komWarnaCache.sig!==d){
+    var P=window.P, m={};
+    d.forEach(function(r){var k=window.klasifikasiBiaya(r[P.item],r[P.kegiatan]); if(!m[k.kom]) m[k.kom]=k.kel;});
+    _komWarnaCache={sig:d,map:m};
+  }
+  var kel=_komWarnaCache.map[kom], w='#F97316';
+  KELOMPOK_PJUM.forEach(function(k){ if(k.nama===kel) w=k.warna; });
+  return w;
 }
 
 function renderPjumCharts() {
@@ -186,7 +224,14 @@ function renderPjumCharts() {
   var byKomp=topN(kompMap,9);
   mkBarH('pch-komponen',
     byKomp.map(function(x){return x[0]+' ('+(kompTotal?(x[1]/kompTotal*100).toFixed(1):0)+'%)';}),
-    byKomp.map(function(x){return x[1];}),'#F97316',{label:'Biaya',yFmt:fmtShort});
+    byKomp.map(function(x){return x[1];}),
+    byKomp.map(function(x){return warnaKomponenPjum(x[0],d);}),{label:'Biaya',yFmt:fmtShort});
+
+  var kelS=kelompokSumPjum(d), kelTot=0; KELOMPOK_PJUM.forEach(function(k){kelTot+=kelS[k.nama]||0;});
+  mkDonut('pch-kelompok',
+    KELOMPOK_PJUM.map(function(k){return k.nama+' ('+(kelTot?((kelS[k.nama]||0)/kelTot*100).toFixed(1):0)+'%)';}),
+    KELOMPOK_PJUM.map(function(k){return kelS[k.nama]||0;}),
+    KELOMPOK_PJUM.map(function(k){return k.warna;}));
 
   var byP=topN(groupSum(d,function(r){return r[P.proyek];},function(r){return r[P.jumlah];}),10);
   mkBarH('pch-proyek',byP.map(function(x){return x[0];}),byP.map(function(x){return x[1];}),PALETTE[0],{label:'Biaya',yFmt:fmtShort});
