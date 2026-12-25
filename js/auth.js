@@ -494,7 +494,7 @@ function injectLoginUI() {
     '  </form>',
     '  <div id="yai-login-err"></div>',
     '  <div id="yai-login-info"></div>',
-    '  <div id="yai-login-links"><a href="#" id="yai-link-daftar">Daftar akun koordinator</a><span aria-hidden="true">·</span><a href="#" id="yai-link-staf">Daftar sebagai staf</a><span aria-hidden="true">·</span><a href="#" id="yai-link-lupa">Lupa sandi?</a></div>',
+    '  <div id="yai-login-links"><a href="#" id="yai-link-daftar">Koordinator lama: buat sandi</a><span aria-hidden="true">·</span><a href="#" id="yai-link-staf">Daftar akun baru</a><span aria-hidden="true">·</span><a href="#" id="yai-link-lupa">Lupa sandi?</a></div>',
     '  <div id="yai-login-contact">',
     '    Butuh akun atau bantuan akses? Hubungi admin',
     '    <a class="wa" href="https://wa.me/6285333068814" target="_blank" rel="noopener">',
@@ -576,8 +576,8 @@ function setMode(mode) {
     }
   }
   if (btn)   btn.textContent  = staf ? 'Kirim pendaftaran' : (daftar ? 'Daftar' : 'Masuk');
-  if (link)  link.textContent  = daftar ? 'Sudah punya akun? Masuk' : 'Daftar akun koordinator';
-  if (linkS) linkS.textContent = staf ? 'Sudah punya akun? Masuk' : 'Daftar sebagai staf';
+  if (link)  link.textContent  = daftar ? 'Sudah punya akun? Masuk' : 'Koordinator lama: buat sandi';
+  if (linkS) linkS.textContent = staf ? 'Sudah punya akun? Masuk' : 'Daftar akun baru';
   if (lblU)  lblU.textContent  = staf ? 'Email' : (daftar ? 'Username' : 'Username / Email');
   if (usr)   { usr.type = staf ? 'email' : 'text'; usr.autocomplete = staf ? 'email' : 'username'; }
   if (lbl)   lbl.textContent  = (daftar || staf) ? 'Password baru' : 'Password';
@@ -589,7 +589,7 @@ function setMode(mode) {
       info.textContent = 'Pendaftaran hanya untuk koordinator yang akunnya belum memiliki sandi. Buat sandi minimal 8 karakter dan jangan memuat nama pengguna.';
       info.style.display = 'block';
     } else if (staf) {
-      info.textContent = 'Pilih nama Anda dari daftar, isi email, lalu buat sandi (minimal 8 karakter). Akun baru bisa dipakai setelah disetujui admin. Persetujuan hanya sekali.';
+      info.textContent = 'Pilih nama Anda dari daftar, isi email, lalu buat sandi (minimal 8 karakter). Berlaku untuk staf, koordinator, dan finance: admin menetapkan peran (dan program untuk koordinator) saat menyetujui. Akun baru bisa dipakai setelah disetujui admin. Persetujuan hanya sekali.';
       info.style.display = 'block';
     } else {
       info.style.display = 'none';
