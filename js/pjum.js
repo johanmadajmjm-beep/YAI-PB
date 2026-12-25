@@ -181,7 +181,7 @@ function renderPjumCharts() {
       '#F97316',{label:'Pengeluaran',yFmt:fmtShort,noLegend:true});
   }
 
-  var kompMap=groupSum(d,function(r){return classifyItem(r[P.item]);},function(r){return r[P.jumlah];});
+  var kompMap=groupSum(d,function(r){return classifyItem(r[P.item],r[P.kegiatan]);},function(r){return r[P.jumlah];});
   var kompTotal=0; Object.keys(kompMap).forEach(function(k){kompTotal+=kompMap[k];});
   var byKomp=topN(kompMap,9);
   mkBarH('pch-komponen',
@@ -237,7 +237,7 @@ function renderPjumLaporan(d, byBulan, byP, byS) {
     lapB(lapNum(Object.keys(progS).length))+' program dan '+lapB(lapNum(Object.keys(kodeS).length))+' kode kegiatan, bersumber dari '+
     lapB(lapNum(Object.keys(fileS).length))+' file yang diunggah oleh '+lapB(lapNum(Object.keys(stafS).length))+' staf.');
 
-  var kompMap=groupSum(d,function(r){return classifyItem(r[P.item]);},function(r){return r[P.jumlah];});
+  var kompMap=groupSum(d,function(r){return classifyItem(r[P.item],r[P.kegiatan]);},function(r){return r[P.jumlah];});
   var kompTot=0; Object.keys(kompMap).forEach(function(k){kompTot+=kompMap[k];});
   var kt=topN(kompMap,3);
   if(kt.length){
@@ -294,7 +294,7 @@ function renderPjumTable() {
       function(r){return r[P.tgl];},function(r){return r[P.staf];},
       function(r){return r[P.proyek];},function(r){return r[P.kode];},
       function(r){return r[P.kegiatan];},function(r){return r[P.item];},
-      function(r){return classifyItem(r[P.item]);},
+      function(r){return classifyItem(r[P.item],r[P.kegiatan]);},
       function(r){return parseFloat(r[P.jumlah])||0;},
       function(r){return r[P.file];}
     ];
@@ -317,7 +317,7 @@ function renderPjumTable() {
       '<td class="mono">'+(r[P.kode]||'—')+'</td>'+
       '<td>'+(r[P.kegiatan]||'—')+'</td>'+
       '<td>'+(r[P.item]||'—')+'</td>'+
-      '<td>'+classifyItem(r[P.item])+'</td>'+
+      '<td>'+classifyItem(r[P.item],r[P.kegiatan])+'</td>'+
       '<td class="num">'+fmt(parseFloat(r[P.jumlah])||0)+'</td>'+
       '<td class="mono" style="font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis" title="'+(r[P.file]||'')+'">'+(r[P.file]||'—')+'</td>'+
     '</tr>';
@@ -347,7 +347,7 @@ window.exportPjumPDF = function() {
 
   var byProg = topN(groupSum(d,function(r){return r[P.proyek];},function(r){return r[P.jumlah];}),20);
   var byStaf = topN(groupSum(d,function(r){return r[P.staf];},function(r){return r[P.jumlah];}),20);
-  var byKomp = topN(groupSum(d,function(r){return classifyItem(r[P.item]);},function(r){return r[P.jumlah];}),15);
+  var byKomp = topN(groupSum(d,function(r){return classifyItem(r[P.item],r[P.kegiatan]);},function(r){return r[P.jumlah];}),15);
   var byKode = topN(groupSum(d,function(r){return r[P.kode];},function(r){return r[P.jumlah];}),20);
   var byKeg  = topN(groupSum(d,function(r){return r[P.kegiatan];},function(r){return r[P.jumlah];}),20);
   var peakP = peakMonths(d, P.tgl, 'sum', P.jumlah);
@@ -370,7 +370,7 @@ window.exportPjumPDF = function() {
     var rows = d.filter(function(r){var t=validTgl(r[P.tgl]);return t&&t.slice(0,4)===y;});
     var row = {tahun:y};
     kompNames.forEach(function(k){
-      row[k] = rows.filter(function(r){return classifyItem(r[P.item])===k;})
+      row[k] = rows.filter(function(r){return classifyItem(r[P.item],r[P.kegiatan])===k;})
                    .reduce(function(s,r){return s+(parseFloat(r[P.jumlah])||0);},0);
     });
     return row;
@@ -449,7 +449,7 @@ window.exportPjumPDF = function() {
       {table:{title:'Tabel 4.1 — Komponen Biaya',
         head:['#','Komponen','Total Biaya','% Total','Transaksi'],
         body:byKomp.map(function(x,i){
-          var n=d.filter(function(r){return classifyItem(r[P.item])===x[0];}).length;
+          var n=d.filter(function(r){return classifyItem(r[P.item],r[P.kegiatan])===x[0];}).length;
           return [i+1,x[0],fmt(x[1]),(total?(x[1]/total*100).toFixed(1):0)+'%',n.toLocaleString()];
         })}},
       kompYear.length>1 ? {heading:'4.1 Perkembangan Komponen per Tahun'} : {spacer:0},
@@ -497,7 +497,7 @@ window.exportPjumPDF = function() {
       {chart:{canvasId:'pch-kegiatan', height:55, title:'Grafik A1 — Realisasi per Nama Kegiatan'}}
     ],
     metodologi: stdMetodologi([
-      'Komponen biaya diklasifikasikan otomatis berdasarkan kata kunci pada kolom item pengeluaran. Item yang tidak cocok dengan kata kunci mana pun masuk kategori "Lainnya".',
+      'Komponen biaya diklasifikasikan otomatis per kalimat pada kolom item pengeluaran, dengan konteks nama kegiatan, ke dalam 3 kelompok (Biaya Staf Bulanan, Biaya Kegiatan, Biaya Kantor & Umum) dan 21 komponen. Seluruh item dipetakan ke salah satu komponen.',
       'Median transaksi dihitung dari transaksi bernilai lebih dari nol.',
       'Indeks konsentrasi menggunakan HHI ternormalisasi (0–100). Nilai tinggi berarti alokasi terpusat pada sedikit entitas.'
     ])
