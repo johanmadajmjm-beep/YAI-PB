@@ -262,7 +262,11 @@
       '#set-pw-msg.err{display:block;background:#FEE2E2;color:#991B1B;}',
       '#set-pw-msg.ok{display:block;background:var(--green-lt);color:var(--green-text);}',
       '#set-pw-save{margin-top:16px;padding:10px 20px;border-radius:9px;border:none;background:var(--btn-2,#C2410C);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}',
-      '#set-pw-save:disabled{opacity:.6;cursor:not-allowed;}'
+      '#set-pw-save:disabled{opacity:.6;cursor:not-allowed;}',
+      '.set-pw-wrap{position:relative;}',
+      '.set-pw-wrap input{padding-right:44px;}',
+      '.set-pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;padding:6px;border:none;border-radius:8px;background:none;color:var(--text3);cursor:pointer;}',
+      '.set-pw-eye:hover{color:var(--orange-text);background:var(--surface-2);}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -318,6 +322,31 @@
     bar.addEventListener('click', function(e) {
       var b = e.target.closest ? e.target.closest('button[data-set]') : null;
       if (b) tampilTabPengaturan(b.getAttribute('data-set'));
+    });
+    var EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+    ['set-pw-old', 'set-pw-new', 'set-pw-new2'].forEach(function(id) {
+      var inp = document.getElementById(id);
+      if (!inp || inp.parentNode.classList.contains('set-pw-wrap')) return;
+      var w = document.createElement('div');
+      w.className = 'set-pw-wrap';
+      inp.parentNode.insertBefore(w, inp);
+      w.appendChild(inp);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'set-pw-eye';
+      b.tabIndex = -1;
+      b.title = 'Lihat sandi';
+      b.setAttribute('aria-label', 'Lihat sandi');
+      b.innerHTML = EYE;
+      b.addEventListener('click', function() {
+        var tampil = inp.type === 'password';
+        inp.type = tampil ? 'text' : 'password';
+        b.innerHTML = tampil ? EYE_OFF : EYE;
+        b.title = tampil ? 'Sembunyikan sandi' : 'Lihat sandi';
+        b.setAttribute('aria-label', b.title);
+      });
+      w.appendChild(b);
     });
     var simpan = document.getElementById('set-pw-save');
     if (simpan) simpan.addEventListener('click', simpanSandi);
