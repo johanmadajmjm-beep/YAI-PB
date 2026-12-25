@@ -128,7 +128,8 @@
       if (kor) {
         var daftarSendiri = String(d.email).indexOf('@') >= 0;
         if (d.status === 'ya') aksi = '<button data-aksi="reset">Reset sandi</button>' + (daftarSendiri ? '<button data-aksi="setujuKoordinator">Ubah program</button><button class="tidak" data-aksi="cabut">Cabut akses</button>' : '');
-        else if (daftarSendiri && d.status === 'tidak') aksi = '<button class="ya" data-aksi="setuju">Setujui</button>';
+        else if (daftarSendiri && d.status === 'menunggu') aksi = '<button class="ya" data-aksi="setuju">Setujui</button><button class="tidak" data-aksi="tolak">Tolak</button>';
+        else if (daftarSendiri && (d.status === 'tidak' || d.status === 'ditolak')) aksi = '<button class="ya" data-aksi="setuju">Setujui</button>';
         else aksi = '';
       } else if (d.status === 'menunggu') {
         aksi = '<button class="ya" data-aksi="setuju">Setujui</button><button class="ya" data-aksi="setujuFinance">Setujui sebagai Finance</button><button class="ya" data-aksi="setujuKoordinator">Setujui sebagai Koordinator</button><button class="tidak" data-aksi="tolak">Tolak</button>';
