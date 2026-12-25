@@ -494,7 +494,7 @@ function injectLoginUI() {
     '  </form>',
     '  <div id="yai-login-err"></div>',
     '  <div id="yai-login-info"></div>',
-    '  <div id="yai-login-links"><a href="#" id="yai-link-daftar">Koordinator lama: buat sandi</a><span aria-hidden="true">·</span><a href="#" id="yai-link-staf">Daftar akun baru</a><span aria-hidden="true">·</span><a href="#" id="yai-link-lupa">Lupa sandi?</a></div>',
+    '  <div id="yai-login-links"><a href="#" id="yai-link-staf">Daftar akun baru</a><span aria-hidden="true">·</span><a href="#" id="yai-link-lupa">Lupa sandi?</a></div>',
     '  <div id="yai-login-contact">',
     '    Butuh akun atau bantuan akses? Hubungi admin',
     '    <a class="wa" href="https://wa.me/6285333068814" target="_blank" rel="noopener">',
