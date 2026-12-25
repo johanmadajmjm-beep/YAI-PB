@@ -518,7 +518,7 @@ function renderLaporanContent() {
   var rekap = [
     ['Total Biaya', fmt(totalCost)],['Total Transaksi', pjum.length.toLocaleString()],
     ['Total File Upload', Object.keys(fileS).length.toLocaleString()],['Total Program', Object.keys(progPS).length.toLocaleString()],
-    ['Total Staf', Object.keys(stafPS).length.toLocaleString()],['Total Kode Kegiatan', Object.keys(kodeS).length.toLocaleString()],
+    ['Total Staf', Object.keys(stafPS).length.toLocaleString()],['Total Kegiatan', Object.keys(kodeS).length.toLocaleString()],
   ];
   var pRekEl = document.getElementById('laporan-pjum-rekap');
   if (pRekEl) pRekEl.innerHTML = rekap.map(function(x) {
@@ -530,7 +530,7 @@ function renderLaporanContent() {
   var progBS={},fileBS={},stafBS={};
   benef.forEach(function(r){if(r[B.proyek])progBS[r[B.proyek]]=1;if(r[B.file])fileBS[r[B.file]]=1;if(r[B.staf])stafBS[r[B.staf]]=1;});
   var rekapB = [
-    ['Total Baris', benef.length.toLocaleString()],['Benef Unik', uniqBenef.toLocaleString()],
+    ['Benef Unik', uniqBenef.toLocaleString()],['Total Baris', benef.length.toLocaleString()],
     ['Total Program', Object.keys(progBS).length.toLocaleString()],['Total File Upload', Object.keys(fileBS).length.toLocaleString()],
     ['Total Staf', Object.keys(stafBS).length.toLocaleString()],
     ['L / P', countUniqByGender(benef,'L')+' / '+countUniqByGender(benef,'P')],
@@ -1101,7 +1101,7 @@ window.exportDetailPDF = function() {
   var btnPdf = document.getElementById('dm-pdf');
   if (!bd || !btnClose || !btnPdf) { setTimeout(_attachDetailModal, 200); return; }
   btnClose.addEventListener('click', closeDetailModal);
-  btnPdf.addEventListener('click', function() { exportDetailPDF(); });
+  btnPdf.addEventListener('click', function() { openExportMenu(btnPdf, { pdf: exportDetailPDF }); });
   bd.addEventListener('click', function(e) { if (e.target === bd) closeDetailModal(); });
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && bd.style.display !== 'none') closeDetailModal();
