@@ -257,53 +257,9 @@ function renderAnalitikContent(){
   benef.forEach(function(r){if(r[B.desa]&&r[B.proyek]){if(!desaProgs[r[B.desa]])desaProgs[r[B.desa]]={};desaProgs[r[B.desa]][r[B.proyek]]=1;}});
   var underServed=Object.keys(desaProgs).filter(function(d){return Object.keys(desaProgs[d]).length===1;});
 
-  /* ── 1b. Overlap benef antar program ── */
-  var personProgs={};
-  benef.forEach(function(r){var k=benefKey(r);if(!personProgs[k])personProgs[k]={};if(r[B.proyek])personProgs[k][r[B.proyek]]=1;});
-  var ov1=0,ov2=0,ov3=0;
-  Object.keys(personProgs).forEach(function(k){var n=Object.keys(personProgs[k]).length;if(n<=1)ov1++;else if(n===2)ov2++;else ov3++;});
-  var ovTotal=ov1+ov2+ov3;
-  var OV_COLORS=['#C2410C','#F97316','#FDBA74'];
-  mkDonut('ach-overlap',['1 Program','2 Program','3+ Program'],[ov1,ov2,ov3],OV_COLORS);
-  setEl('ach-overlap-total',ovTotal.toLocaleString());
-  var ovLg=document.getElementById('ach-overlap-legend');
-  if(ovLg) ovLg.innerHTML=[['1 Program',ov1],['2 Program',ov2],['3+ Program',ov3]].map(function(x,i){
-    return '<div class="dl-item"><div class="dl-dot" style="background:'+OV_COLORS[i]+'"></div><div class="dl-name">'+x[0]+'</div><div class="dl-pct">'+x[1].toLocaleString()+' ('+(ovTotal?(x[1]/ovTotal*100).toFixed(1):0)+'%)</div></div>';
-  }).join('');
-
-  /* ── 1c. Kuadran program: benef unik (x) vs biaya (y) ── */
-  var scData=Object.keys(progBenef).map(function(p){return {x:progBenef[p], y:costOf(p), label:p};});
-  var kdCh=mkChart('ach-kuadran','scatter',[],[{label:'Program',data:scData,backgroundColor:'rgba(249,115,22,.75)',borderColor:'#EA6C0A',borderWidth:1,pointRadius:5,pointHoverRadius:7}],
-    {noLegend:true,extra:{scales:{
-      x:{title:{display:true,text:'Benef Unik',color:themeColors().tick,font:{size:10}},ticks:{color:themeColors().tick,font:{size:10}},grid:{color:themeColors().grid}},
-      y:{title:{display:true,text:'Biaya PJUM',color:themeColors().tick,font:{size:10}},ticks:{color:themeColors().tick,font:{size:10},callback:fmtShort},grid:{color:themeColors().grid}}
-    }}});
-  if(kdCh){
-    /* Garis median x dan y membagi 4 kuadran (plugin didaftarkan sekali) */
-    if(window.Chart && !window.__quadReg){
-      window.__quadReg=1;
-      Chart.register({id:'quadLines',afterDatasetsDraw:function(ch){
-        var o=ch.options.plugins&&ch.options.plugins.quadLines; if(!o||typeof o.x!=='number'||!ch.scales.x||!ch.scales.y) return;
-        var a=ch.chartArea,c=ch.ctx,t=themeColors(),px=ch.scales.x.getPixelForValue(o.x),py=ch.scales.y.getPixelForValue(o.y);
-        c.save(); c.setLineDash([5,4]); c.strokeStyle=t.tick; c.lineWidth=1; c.beginPath();
-        c.moveTo(px,a.top); c.lineTo(px,a.bottom); c.moveTo(a.left,py); c.lineTo(a.right,py); c.stroke(); c.setLineDash([]);
-        c.fillStyle=t.tick; c.font='10px Inter, sans-serif';
-        c.textAlign='left'; c.fillText('Jangkauan rendah, biaya tinggi: perlu evaluasi',a.left+6,a.top+12);
-        c.textAlign='right'; c.fillText('Jangkauan tinggi, biaya rendah: ideal',a.right-6,a.bottom-6);
-        c.restore();
-      }});
-    }
-    var med=function(a){var v=a.slice().sort(function(m,n){return m-n;}),h=Math.floor(v.length/2);return v.length?(v.length%2?v[h]:(v[h-1]+v[h])/2):0;};
-    kdCh.options.plugins.quadLines={x:med(scData.map(function(q){return q.x;})),y:med(scData.map(function(q){return q.y;}))};
-    kdCh.options.plugins.tooltip.callbacks={label:function(ctx){var d=ctx.raw;return d.label+': '+d.x.toLocaleString()+' benef · '+fmt(d.y);}};kdCh.update();}
-
-  /* ── 2. Efisiensi Program (bar) ── */
-  mkBarH('ach-efisiensi', efisi.map(function(e){return e.p;}), efisi.map(function(e){return e.r;}),
-    '#F97316', {label:'Rp/Benef Unik', yFmt:fmtShort});
-
   /* ── 3. Cross-Tab: Kategori × Kabupaten ── */
   var katSet={},kabSet2={};
-  benef.forEach(function(r){if(r[B.kategori])katSet[r[B.kategori]]=1;if(r[B.kab])kabSet2[r[B.kab]]=1;});
+  benef.forEach(function(r){if(r[B.kategori])katSet[r[B.kategori]]=1;if(r[B.kab]&&!/^(desa belum diisi|jangan diisi|belum diisi|—|-)$/i.test(String(r[B.kab]).trim()))kabSet2[r[B.kab]]=1;});
   var katList=Object.keys(katSet).sort(), kabList=Object.keys(kabSet2).sort();
   var ctData={};
   benef.forEach(function(r){
@@ -340,20 +296,6 @@ function renderAnalitikContent(){
     {label:'Perempuan',data:pl2.map(function(p){return countUniqBenef(benef.filter(function(r){return r[B.proyek]===p&&r[B.gender]==='P';}));}),backgroundColor:'#EF4444',borderRadius:3}
   ],{stacked:true});
 
-  /* ── 5. Cakupan Wilayah — desa + jumlah program ── */
-  var covEl=document.getElementById('ach-coverage');
-  if(covEl){
-    var covData=Object.keys(desaProgs).map(function(d){return{desa:d,n:Object.keys(desaProgs[d]).length};}).sort(function(a,b){return a.n-b.n;});
-    var covTop=covData.slice(0,15);
-    var htm='<div class="tbl-scroll"><table class="data-table"><thead><tr><th>#</th><th>Desa</th><th class="num">Jumlah Program</th><th>Status</th></tr></thead><tbody>';
-    covTop.forEach(function(c,i){
-      var badge=c.n===1?'<span style="color:var(--red-text);font-weight:700">Under-served</span>':'<span style="color:var(--green-text)">'+c.n+' program</span>';
-      htm+='<tr><td>'+(i+1)+'</td><td>'+c.desa+'</td><td class="num">'+c.n+'</td><td>'+badge+'</td></tr>';
-    });
-    htm+='</tbody></table></div>';
-    covEl.innerHTML=htm;
-  }
-
   /* ── 6. Perbandingan Staf (dual-axis) ── */
   var topSB=topN(groupCountUniq(benef,function(r){return r[B.staf];}),10);
   var sn=topSB.map(function(x){return x[0];});
@@ -387,82 +329,7 @@ function renderAnalitikContent(){
     '<div class="insight-card"><div class="ic-title">Kelengkapan Wilayah</div><div class="ic-stat"'+dColor+'>'+((total-noDesa)/total*100).toFixed(1)+'%</div><div class="ic-body">'+noDesa.toLocaleString()+' record tanpa data desa</div></div>';
   }
 
-  /* ── 9. INSIGHT RAIL — semua temuan otomatis di panel kanan ── */
-  var railEl=document.getElementById('analitik-rail');
-  if(railEl){
-    function insItem(dot,html){return '<div class="ins-item"><div class="ins-dot d-'+dot+'"></div><div class="ins-text">'+html+'</div></div>';}
-    function insGroup(t){return '<div class="ins-group-title">'+t+'</div>';}
-    var rail='';
 
-    if(ut===0){
-      railEl.innerHTML=insItem('yellow','Data belum cukup untuk menghasilkan insight.');
-    } else {
-      /* Efisiensi */
-      rail+=insGroup('Efisiensi');
-      if(efisi.length){
-        rail+=insItem('green','Paling efisien: <strong>'+cheapest.p+'</strong> ('+fmtShort(cheapest.r)+'/benef). Termahal: <strong>'+priciest.p+'</strong> ('+fmtShort(priciest.r)+'/benef).');
-        if(cheapest.r>0&&efisi.length>1) rail+=insItem('orange','Gap efisiensi <strong>'+(priciest.r/cheapest.r).toFixed(1)+'× lipat</strong> antara program termahal dan termurah.');
-      }
-      rail+=insItem('blue','Rata-rata biaya <strong>'+fmtShort(ut>0?tc/ut:0)+'</strong> per benef unik (total '+fmtShort(tc)+').');
-
-      /* Jangkauan & Overlap */
-      rail+=insGroup('Jangkauan &amp; Overlap');
-      var ovMulti=ov2+ov3;
-      rail+=insItem(ovMulti>0?'purple':'blue','<strong>'+ovMulti.toLocaleString()+' orang</strong> ('+(ovTotal?(ovMulti/ovTotal*100).toFixed(1):0)+'%) menerima lebih dari 1 program'+(ov3>0?' — '+ov3.toLocaleString()+' di antaranya 3+ program':'')+'.');
-      var progSorted=topN(progBenef,999), progSum=progSorted.reduce(function(s,x){return s+x[1];},0)||1;
-      var cum=0,n80=0;
-      for(var pi=0;pi<progSorted.length;pi++){cum+=progSorted[pi][1];n80++;if(cum/progSum>=0.8)break;}
-      rail+=insItem('orange','<strong>80% jangkauan</strong> terkonsentrasi di '+n80+' dari '+progSorted.length+' program (Pareto). Terbesar: <strong>'+(progSorted[0]?progSorted[0][0]:'—')+'</strong>.');
-
-      /* Gender */
-      rail+=insGroup('Gender');
-      rail+=insItem('blue','Rasio keseluruhan P:L = <strong>'+(gL>0?(gP/gL).toFixed(2):'—')+'</strong> ('+gP.toLocaleString()+' P / '+gL.toLocaleString()+' L).');
-      if(topImb.p!=='—') rail+=insItem(topImb.ratio>0.5?'red':'yellow','Paling timpang: <strong>'+topImb.p+'</strong> (L '+topImb.l+' / P '+topImb.pp+').');
-
-      /* Wilayah */
-      rail+=insGroup('Wilayah');
-      var totDesaN=Object.keys(desaProgs).length||1;
-      rail+=insItem(underServed.length>0?'red':'green','<strong>'+underServed.length+'</strong> dari '+totDesaN+' desa ('+(underServed.length/totDesaN*100).toFixed(0)+'%) hanya dilayani <strong>1 program</strong>.');
-      if(maxCTKat!=='—') rail+=insItem('teal','Sel terpadat: <strong>'+maxCTKat+' × '+maxCTKab+'</strong> ('+maxCT.toLocaleString()+' benef unik).');
-
-      /* Staf */
-      rail+=insGroup('Staf');
-      if(topSB.length){
-        rail+=insItem('orange','Beban tertinggi: <strong>'+topSB[0][0]+'</strong> ('+topSB[0][1].toLocaleString()+' benef unik).');
-        var stafRasio=sn.map(function(s,i){return {s:s,r:topSB[i][1]>0?spd[i]/topSB[i][1]:0};}).filter(function(x){return x.r>0;}).sort(function(a,b){return b.r-a.r;});
-        if(stafRasio.length>=3){
-          var med=stafRasio[Math.floor(stafRasio.length/2)].r;
-          if(med>0&&stafRasio[0].r>=2*med){
-            rail+=insItem('red','Anomali: <strong>'+stafRasio[0].s+'</strong> Rp/benef '+fmtShort(stafRasio[0].r)+' — <strong>'+(stafRasio[0].r/med).toFixed(1)+'× median</strong>, perlu dicek.');
-          } else {
-            rail+=insItem('green','Tidak ada anomali biaya per staf yang menonjol (semua < 2× median).');
-          }
-        }
-      }
-
-      /* Trend */
-      rail+=insGroup('Trend');
-      if(allBln.length>=2){
-        var mUniq=allBln.map(function(bln){return countUniqBenef(benef.filter(function(r){return validTgl(r[B.tgl])===bln;}));});
-        var last=mUniq[mUniq.length-1], prev=mUniq[mUniq.length-2];
-        var delta=prev>0?((last-prev)/prev*100):0;
-        rail+=insItem(delta>=0?'green':'red','Bulan terakhir ('+blnLbl[blnLbl.length-1]+') <strong>'+(delta>=0?'naik':'turun')+' '+Math.abs(delta).toFixed(1)+'%</strong> vs bulan sebelumnya ('+last.toLocaleString()+' benef).');
-        var pkIdx=mUniq.indexOf(Math.max.apply(null,mUniq));
-        rail+=insItem('purple','Puncak jangkauan: <strong>'+blnLbl[pkIdx]+'</strong> ('+mUniq[pkIdx].toLocaleString()+' benef unik).');
-      } else {
-        rail+=insItem('yellow','Data bertanggal belum cukup untuk analisis trend bulanan.');
-      }
-
-      /* Kualitas Data — hanya jika ada masalah */
-      if(noTgl+noGender+noDesa>0){
-        rail+=insGroup('Kualitas Data');
-        var worst=[['Tanggal',noTgl],['Gender',noGender],['Desa',noDesa]].sort(function(a,b){return b[1]-a[1];})[0];
-        rail+=insItem('yellow','Kelengkapan terendah: <strong>'+worst[0]+'</strong> ('+((total-worst[1])/total*100).toFixed(1)+'% terisi, '+worst[1].toLocaleString()+' record kosong).');
-      }
-
-      railEl.innerHTML=rail;
-    }
-  }
 }
 
 /* ── Analitik PDF Export — Narrative ── */
@@ -524,7 +391,7 @@ window.exportAnalitikPDF = function() {
 
   /* Cross-tab kategori x kabupaten */
   var katSet={},kabSet={};
-  benef.forEach(function(r){if(r[B.kategori])katSet[r[B.kategori]]=1;if(r[B.kab])kabSet[r[B.kab]]=1;});
+  benef.forEach(function(r){if(r[B.kategori])katSet[r[B.kategori]]=1;if(r[B.kab]&&!/^(desa belum diisi|jangan diisi|belum diisi|—|-)$/i.test(String(r[B.kab]).trim()))kabSet[r[B.kab]]=1;});
   var katList=Object.keys(katSet).sort(), kabList=Object.keys(kabSet).sort();
   var ct={};
   benef.forEach(function(r){
@@ -584,7 +451,7 @@ window.exportAnalitikPDF = function() {
         head:['#','Program','Benef Unik','Total Biaya','Rp/Benef','Desa','Kab','Durasi'],
         body:efisi.map(function(e,i){return [i+1,e.p,e.b.toLocaleString(),fmtShort(e.c),
           fmt(e.r),e.desa,e.kab,e.durasi>0?e.durasi+' bln':'—'];})}},
-      {chart:{canvasId:'ach-efisiensi', height:55, title:'Grafik 3.1 — Efisiensi per Program'}},
+      {spacer:0},
       (noCost.length||noBenef.length) ? {heading:'3.1 Catatan Kelengkapan Data Program'} : {spacer:0},
       noCost.length ? {text:'Terdapat '+noCost.length+' program yang memiliki data penerima manfaat namun tidak memiliki catatan biaya PJUM: '+noCost.slice(0,8).join(', ')+(noCost.length>8?', dan lainnya':'')+'. Program ini tidak dapat dihitung efisiensinya.'} : {spacer:0},
       noBenef.length ? {text:'Sebaliknya, '+noBenef.length+' program memiliki catatan biaya namun belum ada data penerima manfaat: '+noBenef.slice(0,8).join(', ')+(noBenef.length>8?', dan lainnya':'')+'.'} : {spacer:0},
@@ -760,16 +627,6 @@ window.exportAnalitikPDF = function() {
     });
     mkChart(id,'line',MON,ds,{yFmt:info.fmtAx,tooltipFmt:info.fmtTip});
   }
-  function momChart(id,a,metric){
-    var seq=[];
-    a.years.forEach(function(y){for(var k=0;k<a.y[y].last[metric];k++){seq.push({l:MON[k]+"'"+y.slice(2),v:val(a,y,metric,k)});}});
-    var chg=[];
-    for(var i=1;i<seq.length;i++){var p=seq[i-1].v,c=seq[i].v;chg.push({l:seq[i].l,v:(p&&c!==null)?(c-p)/p*100:null});}
-    chg=chg.slice(-18);
-    mkChart(id,'bar',chg.map(function(x){return x.l;}),[{label:'Perubahan',data:chg.map(function(x){return x.v===null?null:Math.round(x.v*10)/10;}),
-      backgroundColor:chg.map(function(x){return x.v===null?'#CBD5E1':(x.v>=0?'#10B981':'#EF4444');}),borderRadius:3}],
-      {noLegend:true,yFmt:function(v){return v+'%';},tooltipFmt:function(v){return (v>0?'+':'')+v+'%';}});
-  }
   function heat(elId,a,metric){
     var el=document.getElementById(elId);if(!el)return;
     var info=INFO[metric],mx=0;
@@ -790,7 +647,6 @@ window.exportAnalitikPDF = function() {
     if(!window.rawBenef||!window.rawPjum||!document.getElementById('ach-bd-pjum')) return;
     var r=rowsForFast(null),a=agg(r.b,r.p);
     lineChart('ach-bd-pjum',a,'pjum');lineChart('ach-bd-benef',a,'benef');
-    momChart('ach-bd-mom-pjum',a,'pjum');momChart('ach-bd-mom-benef',a,'benef');
     heat('ach-bd-heat-pjum',a,'pjum');heat('ach-bd-heat-benef',a,'benef');
     renderCompare();
   }
