@@ -177,7 +177,7 @@
     pesan('', '');
     panggil({ action: 'dbStafKeputusan', email: email, keputusan: aksi }).then(function(res) {
       if (!res || !res.ok) { pesan((res && res.error) || 'Gagal menyimpan keputusan.', 'err'); return; }
-      pesan({ setuju: 'Akun ' + nama + ' disetujui.', setujuFinance: 'Akun ' + nama + ' disetujui sebagai Finance.', tolak: 'Pendaftaran ' + nama + ' ditolak.', cabut: 'Akses ' + nama + ' dicabut.' }[aksi], 'ok');
+      pesan({ setuju: 'Akun ' + nama + ' disetujui.', setujuFinance: 'Akun ' + nama + ' disetujui sebagai Finance.', tolak: 'Pendaftaran ' + nama + ' ditolak.', cabut: 'Akses ' + nama + ' dicabut.' }[aksi] + (res.email === 'terkirim' ? ' Email pemberitahuan terkirim.' : (res.email === 'gagal' ? ' Email pemberitahuan gagal terkirim.' : '')), 'ok');
       return muat(true);
     }).catch(function(e) {
       if (e && e.message === 'sesi') return;
