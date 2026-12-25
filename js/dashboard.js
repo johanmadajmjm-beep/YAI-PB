@@ -48,14 +48,20 @@ function buildDashboard() {
   benef.forEach(function(r) { if(r[B.kab]) kabSet[r[B.kab]] = 1; });
   var totalKab = Object.keys(kabSet).length;
 
-  setEl('kpi-benef', uniqBenef.toLocaleString('id-ID'));
-  setEl('kpi-pjum',  totalPjum.toLocaleString('id-ID'));
-  setEl('kpi-benef-file', totalBenefFile.toLocaleString('id-ID'));
-  setEl('kpi-desa',  totalDesa.toLocaleString('id-ID'));
-  setEl('kpi-kab',   totalKab + ' Kabupaten');
+  var progSet = {};
+  pjum.forEach(function(r) { var k = String(r[P.proyek] || '').trim().toLowerCase(); if (k) progSet[k] = 1; });
+  benef.forEach(function(r) { var k = String(r[B.proyek] || '').trim().toLowerCase(); if (k) progSet[k] = 1; });
+  var stafSet = {};
+  pjum.forEach(function(r) { var k = normStafKey(r[P.staf]); if (k) stafSet[k] = 1; });
+  benef.forEach(function(r) { var k = normStafKey(r[B.staf]); if (k) stafSet[k] = 1; });
+
+  setEl('kpi-prog', Object.keys(progSet).length.toLocaleString('id-ID'));
+  setEl('kpi-staf', Object.keys(stafSet).length.toLocaleString('id-ID'));
   setEl('kpi-biaya', fmtShort(totalCost));
   var kpiBiayaEl = document.getElementById('kpi-biaya');
   if (kpiBiayaEl) kpiBiayaEl.title = fmt(totalCost) + ' (angka pasti)';
+  setEl('kpi-biaya-sub', totalPjum.toLocaleString('id-ID') + ' file PJUM');
+  setEl('kpi-benef', uniqBenef.toLocaleString('id-ID'));
   setEl('kpi-uniq',  totalRows.toLocaleString('id-ID') + ' total records');
 
   var tahunF = vs('dash-tahun').filter(function(x){return x!=='__blank__';});
@@ -67,8 +73,6 @@ function buildDashboard() {
   } else if (bulanF.length) {
     periodLabel = 'Bulan ' + bulanTxt;
   }
-  setEl('kpi-pjum-sub', periodLabel ? 'file · ' + periodLabel : 'file terupload');
-  setEl('kpi-benef-file-sub', periodLabel ? 'file · ' + periodLabel : 'file terupload');
 
   /* ── Trend Beneficiary per Bulan ── */
   var benefByBulan = sortedBulan(groupCountUniq(benef, function(r) { return validTgl(r[B.tgl]); }));
