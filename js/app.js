@@ -38,12 +38,12 @@ function navigate(page) {
     wilayah:     'Cakupan Wilayah',
     analitik:    'Analisis Data',
     laporan:     'Pusat Laporan',
-    persetujuan: 'Persetujuan Akun',
+    pengaturan:  'Pengaturan',
     tentang:     'Tentang'
   };
   var titleEl = document.getElementById('topbar-title');
   if (titleEl) titleEl.textContent = titles[page] || page;
-  if (page === 'persetujuan' && typeof window.muatPersetujuan === 'function') window.muatPersetujuan();
+  if (page === 'pengaturan' && typeof window.bukaPengaturan === 'function') window.bukaPengaturan();
 
   if (APP.loaded) {
     if (page === 'laporan')  buildLaporanPage();
