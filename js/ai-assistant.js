@@ -591,7 +591,7 @@ var TOOL_EXECUTORS = {
     });
     var byKat = {};
     filtered.forEach(function(r) {
-      var kat = window.classifyItem ? window.classifyItem(r[P.item]) : (r[P.item] || 'Lainnya');
+      var kat = window.komponenRow ? window.komponenRow(r) : (r[P.item] || 'Lainnya');
       if (!byKat[kat]) byKat[kat] = 0;
       byKat[kat] += (parseFloat(r[P.jumlah]) || 0);
     });
