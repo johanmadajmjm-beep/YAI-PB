@@ -273,7 +273,7 @@ function renderPjumCharts() {
 function renderPjumLaporan(d, byBulan, byP, byS) {
   var P=window.P;
   var scope=lapScope([['pf-proyek',null,'Program'],['pf-staf',null,'Staf'],['pf-kode',null,'Kode'],['pf-tahun',null,'Tahun'],['pf-bulan',bulanName,'Bulan']]);
-  if(!d.length){ lapRender('pjum-lap','pch-trend',scope,['Tidak ada data PJUM pada filter yang dipilih.']); return; }
+  if(!d.length){ lapRender('pjum-lap','pch-komponen',scope,['Tidak ada data PJUM pada filter yang dipilih.']); return; }
   var total=0, progS={}, stafS={}, kodeS={}, fileS={}, tanpaTgl=0;
   d.forEach(function(r){
     total+=parseFloat(r[P.jumlah])||0;
@@ -313,7 +313,7 @@ function renderPjumLaporan(d, byBulan, byP, byS) {
   } else if(tanpaTgl>0){
     paras.push('Sebanyak '+lapNum(tanpaTgl)+' item tidak memiliki tanggal valid sehingga tidak masuk grafik tren.');
   }
-  lapRender('pjum-lap','pch-trend',scope,paras);
+  lapRender('pjum-lap','pch-komponen',scope,paras);
 }
 
 function renderDonutLegendPjum(id,entries,total){
