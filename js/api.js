@@ -7,7 +7,7 @@ var CACHE_KEY     = 'yai_raw_v8';
 var CACHE_KEY_TTL = 'yai_raw_ttl_v8';
 var CACHE_TTL_MS  = 10 * 60 * 1000;
 
-window.P = { tgl:0, staf:1, proyek:2, kode:3, kegiatan:4, item:5, jumlah:6, file:7 };
+window.P = { tgl:0, staf:1, proyek:2, kode:3, kegiatan:4, item:5, jumlah:6, file:7, komponen:8 };
 window.B = {
   nama:0, gender:1, kategori:2, usia:3, desa:4, kec:5,
   kegiatan:6, staf:7, tgl:8, proyek:9, kab:10,
@@ -296,6 +296,7 @@ async function fetchRawData(force) {
     row[window.P.kegiatan] = normText(row[window.P.kegiatan]);
     row[window.P.item]     = sanitizeStr(row[window.P.item]);
     row[window.P.file]     = sanitizeStr(row[window.P.file]);
+    row[window.P.komponen] = sanitizeStr(row[window.P.komponen]);
     row[window.P.jumlah]   = window.parseJumlah(row[window.P.jumlah]);
     if (row[window.P.tgl] && typeof row[window.P.tgl] === 'object') row[window.P.tgl] = '';
   });
@@ -588,6 +589,24 @@ window.klasifikasiBiaya = function(item, keg){
 };
 window.classifyItem = function(item, keg){ return window.klasifikasiBiaya(item, keg).kom; };
 window.classifyKelompok = function(item, keg){ return window.klasifikasiBiaya(item, keg).kel; };
+/* Komponen & kelompok per baris PJUM: utamakan kolom Komponen_Kegiatan dari sheet, fallback ke klasifikasi dari teks item */
+window.KOMP_KEL = {
+  'Gaji & Honor Staf':'Biaya Staf Bulanan','Pemondokan Staf':'Biaya Staf Bulanan','Transport & Komunikasi Staf':'Biaya Staf Bulanan',
+  'Utilitas & Kontribusi Kantor':'Biaya Kantor & Umum','Administrasi, Legal & Overhead':'Biaya Kantor & Umum'
+};
+window.komponenRow = function(r){
+  var k = r && r[window.P.komponen];
+  if (k && String(k).trim()) return String(k).trim();
+  return window.classifyItem(r[window.P.item], r[window.P.kegiatan]);
+};
+window.kelompokRow = function(r){
+  var k = r && r[window.P.komponen];
+  if (k && String(k).trim()) {
+    k = String(k).trim();
+    return window.KOMP_KEL[k] || 'Biaya Kegiatan';
+  }
+  return window.classifyKelompok(r[window.P.item], r[window.P.kegiatan]);
+};
 })();
 
 
