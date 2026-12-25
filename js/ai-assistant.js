@@ -1070,7 +1070,7 @@ function executeTool(toolName, toolInput) {
    apa adanya (GenerateContentResponse).
 ══════════════════════════════════════════════════ */
 var AI_SYSTEM_PROMPT = [
-  'Kamu adalah Asisten AI untuk Dashboard YAI-PB (Yayasan Ayo Indonesia — Program BEN).',
+  'Kamu adalah Asisten untuk Dashboard YAI-PB (Yayasan Ayo Indonesia — Program BEN).',
   'Tugasmu membantu koordinator dan staf memahami data program.',
   '',
   'ATURAN WAJIB:',
@@ -1224,7 +1224,7 @@ function injectAIWidget() {
 
   var container = document.createElement('div');
   container.innerHTML = [
-    '<button id="ai-fab" title="Tanya AI Asisten">',
+    '<button id="ai-fab" title="Tanya Asisten">',
     '  <div id="ai-fab-badge"></div>',
     '  <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">',
     '    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
@@ -1405,7 +1405,7 @@ function initAIAssistant() {
 
   function showWelcome() {
     appendBotMsg(
-      'Halo! Saya Asisten AI YAI-PB. 👋\n\n' +
+      'Halo! Saya Asisten YAI-PB. 👋\n\n' +
       'Saya dapat menjawab pertanyaan tentang data benefisiari, anggaran PJUM, ' +
       'sebaran wilayah, dan kegiatan staf — dengan data yang akurat langsung dari sistem.\n\n' +
       'Silakan ketik pertanyaan atau pilih topik di bawah.'
@@ -1506,7 +1506,7 @@ function initAIAssistant() {
     }
 
     if (!AI_PROXY_URL) {
-      appendBotMsg('⚠️ AI Proxy URL belum dikonfigurasi. Pastikan GAS_URL sudah diset dan GAS mendukung action=aiProxy.');
+      appendBotMsg('⚠️ Asisten belum dapat dihubungi. Silakan hubungi admin.');
       return;
     }
 
@@ -1535,7 +1535,7 @@ function initAIAssistant() {
     } catch (err) {
       removeTyping();
       removeToolIndicator();
-      appendBotMsg('❌ **Terjadi kesalahan:** ' + err.message + '\n\nPeriksa konfigurasi GAS proxy dan koneksi internet.');
+      appendBotMsg('❌ ' + err.message + '\n\nSilakan coba lagi, atau periksa koneksi internet Anda.');
       statusTxt.textContent = 'Error — coba lagi';
     }
 
