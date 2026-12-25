@@ -663,7 +663,7 @@ window.exportLaporanPDF = function() {
     return {staf:s, cost:c, trx:pR.length, uniq:b, rpp: b>0&&c>0 ? c/b : 0};
   }).sort(function(a,b){return b.cost-a.cost;});
 
-  var byKomp = topN(groupSum(pjum,function(r){return classifyItem(r[P.item]);},function(r){return r[P.jumlah];}),12);
+  var byKomp = topN(groupSum(pjum,function(r){return classifyItem(r[P.item],r[P.kegiatan]);},function(r){return r[P.jumlah];}),12);
   var byKat = uniqGroupField(benef, B.kategori);
   var byUsia = uniqGroupField(benef, B.katUsia);
   var byDesa = topN(groupCountUniq(benef,function(r){return r[B.desa];}),25);
