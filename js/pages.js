@@ -56,7 +56,7 @@ var wg=document.getElementById('wch-gender-legend');if(wg)wg.innerHTML=gK.map(fu
 renderWilayahTable();}
 function renderWilayahTable(){
   var B=window.B,d=window.APP.wilayah.filtered;
-  var bd=topN(groupCountUniq(d,function(r){return r[B.desa];}),200);
+  var bd=topN(groupCountUniq(d,function(r){return r[B.desa];}),100000);
   var dt=bd.reduce(function(s,x){return s+x[1];},0)||1;
   var maxN=bd[0]?bd[0][1]:1;
   var lu={};d.forEach(function(r){if(r[B.desa]&&!lu[r[B.desa]])lu[r[B.desa]]={kec:r[B.kec],kab:r[B.kab]};});
