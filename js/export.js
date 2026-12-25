@@ -291,3 +291,280 @@ window.exportExcelLaporan = function(benefRows, pjumRows) {
   XLSX.utils.book_append_sheet(wb,ws2,'PJUM');
   XLSX.writeFile(wb,'YAI_Export_'+new Date().toISOString().slice(0,10)+'.xlsx');
 };
+
+/* ══════════════════════════════════════════════════
+   Export 3 format: PDF, Word, Excel
+   Semua halaman memakai isi laporan yang sama (config buildPDF),
+   jadi PDF, Word, dan Excel selalu konsisten.
+══════════════════════════════════════════════════ */
+(function() {
+  var _pdf = window.buildPDF;
+  var DOCX_URL = 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js';
+
+  function nameOf(config, ext) {
+    return String(config.filename || 'Laporan').replace(/\.(pdf|docx|xlsx)$/i, '') + '.' + ext;
+  }
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function loadScript(src) {
+    return new Promise(function(res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.onload = res;
+      s.onerror = function() { rej(new Error('Gagal memuat pustaka Word. Periksa koneksi internet.')); };
+      document.head.appendChild(s);
+    });
+  }
+  function hd(h) { return String(h && h.t !== undefined ? h.t : (h == null ? '' : h)); }
+  function numify(v) {
+    if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())) return parseFloat(v);
+    return v == null ? '' : v;
+  }
+
+  /* ── Excel ── */
+  function buildXLSX(config) {
+    if (!window.XLSX) { alert('Library SheetJS belum dimuat. Refresh halaman.'); return; }
+    try {
+      var wb = XLSX.utils.book_new();
+      var used = { 'ringkasan': 1 };
+      var sheetName = function(t, fb) {
+        var base = String(t || fb).replace(/[\\\/\?\*\[\]:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 26) || fb;
+        var n = base, i = 2;
+        while (used[n.toLowerCase()]) { n = base + ' ' + i; i++; }
+        used[n.toLowerCase()] = 1;
+        return n;
+      };
+      var sum = [[config.title || 'Laporan'], [config.subtitle || 'Yayasan Ayo Indonesia'],
+        ['Dibuat', new Date().toLocaleString('id-ID')]];
+      if (config.filterText) sum.push(['Cakupan Data', config.filterText]);
+      if (config.meta) {
+        if (config.meta.periode) sum.push(['Periode Data', config.meta.periode]);
+        if (config.meta.sumber) sum.push(['Sumber Data', config.meta.sumber]);
+      }
+      var tables = [];
+      var walk = function(items) {
+        (items || []).forEach(function(it) {
+          if (it.section) { sum.push([]); sum.push([it.section]); }
+          else if (it.heading) sum.push([it.heading]);
+          else if (it.text) sum.push([it.text]);
+          else if (it.bullet) sum.push(['• ' + it.bullet]);
+          else if (it.callout) sum.push([it.callout]);
+          else if (it.kv) it.kv.forEach(function(r) { sum.push([String(r[0]), numify(r[1])]); });
+          else if (it.table) tables.push(it.table);
+        });
+      };
+      walk(config.body); walk(config.lampiran);
+      if (config.metodologi && config.metodologi.length) {
+        sum.push([]); sum.push(['Catatan Metodologi']);
+        config.metodologi.forEach(function(t) { sum.push(['— ' + t]); });
+      }
+      var ws = XLSX.utils.aoa_to_sheet(sum);
+      ws['!cols'] = [{ wch: 44 }, { wch: 30 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Ringkasan');
+      tables.forEach(function(t, i) {
+        var head = (t.head || []).map(hd);
+        var rows = (t.body || []).map(function(r) { return r.map(numify); });
+        var w = XLSX.utils.aoa_to_sheet([head].concat(rows));
+        w['!cols'] = head.map(function(h, ci) {
+          var m = h.length;
+          rows.slice(0, 200).forEach(function(r) { var l = String(r[ci] == null ? '' : r[ci]).length; if (l > m) m = l; });
+          return { wch: Math.min(Math.max(m + 2, 8), 50) };
+        });
+        XLSX.utils.book_append_sheet(wb, w, sheetName(t.title, 'Tabel ' + (i + 1)));
+      });
+      XLSX.writeFile(wb, nameOf(config, 'xlsx'));
+    } catch (err) {
+      console.error('Excel export error:', err);
+      alert('Gagal membuat Excel: ' + err.message);
+    }
+  }
+
+  /* ── Word ── */
+  function buildDOCXNow(config) {
+    var D = window.docx, ORANGE = 'F97316', DARK = '1A1F36', MUTED = '4A5580', LIGHT = '8A96B8';
+    var kids = [];
+    var run = function(text, o) {
+      o = o || {};
+      return new D.TextRun({ text: String(text == null ? '' : text), size: o.size || 19, bold: !!o.bold, color: o.color || MUTED });
+    };
+    var para = function(text, o) {
+      o = o || {};
+      return new D.Paragraph({ children: [run(text, o)], spacing: { before: o.before || 0, after: o.after == null ? 100 : o.after },
+        shading: o.fill ? { type: D.ShadingType.CLEAR, color: 'auto', fill: o.fill } : undefined,
+        border: o.bar ? { left: { style: D.BorderStyle.SINGLE, size: 24, color: ORANGE, space: 6 } } : undefined,
+        keepNext: !!o.keepNext });
+    };
+    var line = { style: D.BorderStyle.SINGLE, size: 4, color: 'E8ECF4' };
+    var borders = { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line };
+    var cell = function(text, o) {
+      o = o || {};
+      return new D.TableCell({
+        shading: o.fill ? { type: D.ShadingType.CLEAR, color: 'auto', fill: o.fill } : undefined,
+        margins: { top: 40, bottom: 40, left: 80, right: 80 },
+        width: o.w ? { size: o.w, type: D.WidthType.PERCENTAGE } : undefined,
+        children: [new D.Paragraph({ alignment: o.right ? D.AlignmentType.RIGHT : undefined,
+          children: [run(text, { size: o.size || 16, bold: o.bold, color: o.color || DARK })] })]
+      });
+    };
+    var tbl = function(head, rows) {
+      var hr = new D.TableRow({ tableHeader: true, children: head.map(function(h) { return cell(h, { fill: ORANGE, bold: true, color: 'FFFFFF' }); }) });
+      var br = rows.map(function(r, ri) {
+        return new D.TableRow({ cantSplit: true, children: head.map(function(_, ci) {
+          return cell(r[ci], { fill: ri % 2 ? 'F7F8FC' : undefined });
+        }) });
+      });
+      return new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, borders: borders, rows: [hr].concat(br) });
+    };
+    var kvTable = function(rows) {
+      return new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, borders: borders,
+        rows: rows.map(function(r) {
+          return new D.TableRow({ cantSplit: true, children: [cell(r[0], { w: 60, size: 17, color: MUTED }), cell(r[1], { w: 40, size: 17, bold: true, right: true })] });
+        }) });
+    };
+    var gap = function(n) { return new D.Paragraph({ children: [], spacing: { after: n || 120 } }); };
+
+    /* Sampul */
+    kids.push(para(String(config.subtitle || 'Yayasan Ayo Indonesia').toUpperCase(), { size: 17, bold: true, color: ORANGE, after: 60 }));
+    kids.push(para(config.title || 'Laporan', { size: 40, bold: true, color: DARK, after: 60 }));
+    kids.push(para('Dibuat: ' + new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) +
+      ' pukul ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }), { size: 17, color: LIGHT, after: 160 }));
+    var meta = [];
+    if (config.filterText) meta.push(['Cakupan Data', config.filterText]);
+    if (config.meta) {
+      if (config.meta.periode) meta.push(['Periode Data', config.meta.periode]);
+      if (config.meta.sumber) meta.push(['Sumber Data', config.meta.sumber]);
+    }
+    if (meta.length) {
+      kids.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, borders: borders,
+        rows: meta.map(function(r) { return new D.TableRow({ children: [cell(r[0], { w: 25, fill: 'F7F8FC', bold: true, size: 16, color: LIGHT }), cell(r[1], { w: 75, size: 16, color: MUTED })] }); }) }));
+      kids.push(gap(200));
+    }
+
+    var render = function(items) {
+      (items || []).forEach(function(it) {
+        if (it.pagebreak) { kids.push(new D.Paragraph({ children: [new D.PageBreak()] })); }
+        else if (it.section) { kids.push(para(it.section, { size: 23, bold: true, color: DARK, fill: 'FFF3E8', bar: true, before: 240, after: 120, keepNext: true })); }
+        else if (it.heading) { kids.push(para(it.heading, { size: 20, bold: true, color: DARK, before: 120, after: 80, keepNext: true })); }
+        else if (it.text) { kids.push(para(it.text, { after: 120 })); }
+        else if (it.bullet) { kids.push(para('•  ' + it.bullet, { after: 60 })); }
+        else if (it.callout) { kids.push(para(it.callout, { color: DARK, fill: 'FFF3E8', bar: true, before: 60, after: 140 })); }
+        else if (it.kv) { kids.push(kvTable(it.kv.map(function(r) { return [String(r[0]), String(r[1])]; }))); kids.push(gap()); }
+        else if (it.table) {
+          if (it.table.title) kids.push(para(it.table.title, { size: 17, bold: true, color: LIGHT, before: 60, after: 60, keepNext: true }));
+          kids.push(tbl((it.table.head || []).map(hd), it.table.body || []));
+          kids.push(gap(160));
+        }
+        else if (it.chart) {
+          var img = getChartImage(it.chart.canvasId);
+          var cv = document.getElementById(it.chart.canvasId);
+          if (img && cv && cv.width) {
+            if (it.chart.title) kids.push(para(it.chart.title, { size: 17, bold: true, color: LIGHT, before: 60, after: 60, keepNext: true }));
+            var w = 600, h = Math.round(w * cv.height / cv.width);
+            if (h > 320) { h = 320; w = Math.round(h * cv.width / cv.height); }
+            var bin = atob(img.split(',')[1]), u8 = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            kids.push(new D.Paragraph({ children: [new D.ImageRun({ data: u8, type: 'png', transformation: { width: w, height: h } })], spacing: { after: 160 } }));
+          }
+        }
+        else if (it.spacer) { kids.push(gap(120)); }
+      });
+    };
+    render(config.body);
+    if (config.lampiran && config.lampiran.length) {
+      kids.push(new D.Paragraph({ children: [new D.PageBreak()] }));
+      kids.push(para('LAMPIRAN', { size: 26, bold: true, color: DARK, after: 160 }));
+      render(config.lampiran);
+    }
+    if (config.metodologi && config.metodologi.length) {
+      kids.push(para('Catatan Metodologi', { size: 21, bold: true, color: DARK, before: 240, after: 80, keepNext: true }));
+      config.metodologi.forEach(function(t) { kids.push(para('— ' + t, { size: 16, color: LIGHT, after: 60 })); });
+    }
+
+    var doc = new D.Document({
+      creator: 'Dashboard YAI', title: config.title || 'Laporan',
+      styles: { default: { document: { run: { font: 'Calibri', size: 19 } } } },
+      sections: [{
+        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } },
+        footers: { default: new D.Footer({ children: [new D.Paragraph({ alignment: D.AlignmentType.RIGHT,
+          children: [new D.TextRun({ children: [(config.title || 'Laporan') + '     Halaman ', D.PageNumber.CURRENT, ' dari ', D.PageNumber.TOTAL_PAGES], size: 15, color: LIGHT })] })] }) },
+        children: kids
+      }]
+    });
+    return D.Packer.toBlob(doc).then(function(blob) { download(blob, nameOf(config, 'docx')); });
+  }
+  function buildDOCX(config) {
+    var go = function() {
+      try {
+        var p = buildDOCXNow(config);
+        if (p && p.catch) p.catch(function(err) { console.error(err); alert('Gagal membuat Word: ' + err.message); });
+      } catch (err) { console.error('Word export error:', err); alert('Gagal membuat Word: ' + err.message); }
+    };
+    if (window.docx) go();
+    else loadScript(DOCX_URL).then(go).catch(function(err) { alert(err.message); });
+  }
+
+  /* ── Pengarah format: semua halaman tetap memanggil buildPDF ── */
+  window.buildPDF = function(config) {
+    var f = window._exportFmt;
+    window._exportFmt = null;
+    if (f === 'docx') return buildDOCX(config);
+    if (f === 'xlsx') return buildXLSX(config);
+    return _pdf(config);
+  };
+  window.runExport = function(fmt, fn) {
+    if (typeof fn !== 'function') return;
+    window._exportFmt = fmt === 'pdf' ? null : fmt;
+    setTimeout(function() { window._exportFmt = null; }, 30000);
+    try { fn(); } catch (e) { window._exportFmt = null; throw e; }
+  };
+
+  /* ── Menu Export seragam: PDF, Word, Excel ── */
+  var menu = null;
+  function closeMenu() {
+    if (menu) { menu.remove(); menu = null; }
+    document.removeEventListener('mousedown', outside, true);
+    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('scroll', closeMenu, true);
+    window.removeEventListener('resize', closeMenu);
+  }
+  function outside(e) {
+    if (menu && !menu.contains(e.target) && !(menu._anchor && menu._anchor.contains(e.target))) closeMenu();
+  }
+  function onKey(e) { if (e.key === 'Escape') closeMenu(); }
+  window.openExportMenu = function(anchor, opts) {
+    var same = menu && menu._anchor === anchor;
+    closeMenu();
+    if (same) return;
+    opts = opts || {};
+    menu = document.createElement('div');
+    menu.className = 'exp-menu';
+    menu._anchor = anchor;
+    [['pdf', 'PDF', '.pdf'], ['word', 'Word', '.docx'], ['excel', 'Excel', '.xlsx']].forEach(function(it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'exp-item';
+      b.innerHTML = '<span>' + it[1] + '</span><small>' + it[2] + '</small>';
+      b.addEventListener('click', function() {
+        closeMenu();
+        if (it[0] === 'pdf') window.runExport('pdf', opts.pdf);
+        else if (it[0] === 'word') window.runExport('docx', opts.pdf);
+        else if (typeof opts.excel === 'function') opts.excel();
+        else window.runExport('xlsx', opts.pdf);
+      });
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    var r = anchor.getBoundingClientRect();
+    menu.style.top = (r.bottom + 6) + 'px';
+    menu.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+    document.addEventListener('mousedown', outside, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('scroll', closeMenu, true);
+    window.addEventListener('resize', closeMenu);
+  };
+})();
