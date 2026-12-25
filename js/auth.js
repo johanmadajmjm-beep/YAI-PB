@@ -445,7 +445,7 @@ function injectLoginUI() {
     '      <ol>',
     '        <li><span>Data berasal dari berkas PJUM dan Benef yang diunggah staf lewat aplikasi Uploader, lalu dirangkum otomatis di dashboard.</span></li>',
     '        <li><span>Pakai tombol Filter di tiap halaman untuk mempersempit data sesuai kebutuhan.</span></li>',
-    '        <li><span>Asisten AI tersedia lewat tombol mengambang setelah masuk.</span></li>',
+    '        <li><span>Asisten tersedia lewat tombol mengambang setelah masuk.</span></li>',
     '        <li><span>Data ini bersifat internal. Jaga kerahasiaan akun dan jangan bagikan sandi.</span></li>',
     '      </ol>',
     '    </div>',
