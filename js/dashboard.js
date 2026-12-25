@@ -107,7 +107,7 @@ function buildDashboard() {
 
   /* ── Distribusi Komponen Biaya (donut) ── */
   var kompMap = groupSum(pjum,
-    function(r) { return classifyItem(r[P.item], r[P.kegiatan]); },
+    function(r) { return komponenRow(r); },
     function(r) { return r[P.jumlah]; });
   var kompAll = topN(kompMap, 999);
   var kompTot = kompAll.reduce(function(s, x) { return s + x[1]; }, 0);
@@ -338,7 +338,7 @@ window.exportDashPDF = function() {
   var byKat  = uniqGroupField(benef, B.kategori);
   var byUsia = uniqGroupField(benef, B.katUsia);
   var byBenefit = topN(groupCountUniq(benef, function(r){return r[B.benefit];}), 12);
-  var byKomp = topN(groupSum(pjum, function(r){return classifyItem(r[P.item],r[P.kegiatan]);}, function(r){return r[P.jumlah];}), 12);
+  var byKomp = topN(groupSum(pjum, function(r){return komponenRow(r);}, function(r){return r[P.jumlah];}), 12);
   var byStafCost = topN(groupSum(pjum, function(r){return r[P.staf];}, function(r){return r[P.jumlah];}), 15);
   var peakB = peakMonths(benef, B.tgl, 'uniq');
   var peakP = peakMonths(pjum, P.tgl, 'sum', P.jumlah);
