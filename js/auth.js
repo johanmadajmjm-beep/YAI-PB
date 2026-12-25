@@ -566,6 +566,14 @@ function setMode(mode) {
   var info  = document.getElementById('yai-login-info');
   if (f2)    f2.style.display    = (daftar || staf) ? '' : 'none';
   if (fNama) fNama.style.display = staf ? '' : 'none';
+  /* Pendaftaran staf: Nama dulu, baru Email. Mode lain: urutan semula. */
+  if (fNama && usr && usr.closest) {
+    var fUsr = usr.closest('.field');
+    if (fUsr && fUsr.parentNode) {
+      if (staf) fUsr.parentNode.insertBefore(fNama, fUsr);
+      else fUsr.parentNode.insertBefore(fNama, fUsr.nextSibling);
+    }
+  }
   if (btn)   btn.textContent  = staf ? 'Kirim pendaftaran' : (daftar ? 'Daftar' : 'Masuk');
   if (link)  link.textContent  = daftar ? 'Sudah punya akun? Masuk' : 'Daftar akun koordinator';
   if (linkS) linkS.textContent = staf ? 'Sudah punya akun? Masuk' : 'Daftar sebagai staf';
@@ -580,7 +588,7 @@ function setMode(mode) {
       info.textContent = 'Pendaftaran hanya untuk koordinator yang akunnya belum memiliki sandi. Buat sandi minimal 8 karakter dan jangan memuat nama pengguna.';
       info.style.display = 'block';
     } else if (staf) {
-      info.textContent = 'Isi email, pilih nama Anda dari daftar, lalu buat sandi (minimal 8 karakter). Akun baru bisa dipakai setelah disetujui admin. Persetujuan hanya sekali.';
+      info.textContent = 'Pilih nama Anda dari daftar, isi email, lalu buat sandi (minimal 8 karakter). Akun baru bisa dipakai setelah disetujui admin. Persetujuan hanya sekali.';
       info.style.display = 'block';
     } else {
       info.style.display = 'none';
