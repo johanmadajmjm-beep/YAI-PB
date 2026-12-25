@@ -164,14 +164,23 @@
       <!-- Charts row 2 -->
       <div class="chart-grid g-6-4">
         <div class="chart-card">
-          <div class="chart-title">Beneficiary per Desa</div>
-          <div class="chart-sub">Top 10 desa/kelurahan dengan penerima manfaat terbanyak</div>
-          <div class="chart-wrap h260"><canvas id="dch-desa"></canvas></div>
+          <div class="chart-title">Trend Pengeluaran PJUM per Bulan</div>
+          <div class="chart-sub">Total biaya PJUM dari waktu ke waktu</div>
+          <div class="chart-wrap h200"><canvas id="ch-dash-pjum-trend"></canvas></div>
         </div>
         <div class="chart-card">
-          <div class="chart-title">Pengeluaran PJUM per Bulan</div>
-          <div class="chart-sub">Total biaya kegiatan per bulan</div>
-          <div class="chart-wrap h200"><canvas id="ch-dash-pjum-trend"></canvas></div>
+          <div class="chart-title">Distribusi Komponen Biaya</div>
+          <div class="chart-sub">Klasifikasi item pengeluaran PJUM</div>
+          <div class="donut-wrap" style="margin-top:10px;height:180px">
+            <div class="donut-chart-area" style="width:150px;height:150px;position:relative;flex-shrink:0">
+              <canvas id="ch-dash-komp-donut" width="150" height="150"></canvas>
+              <div class="donut-center">
+                <div class="dc-val" id="donut-komp-center-val">—</div>
+                <div class="dc-lbl" id="donut-komp-center-lbl">Total</div>
+              </div>
+            </div>
+            <div class="donut-legend" id="donut-komp-legend"></div>
+          </div>
         </div>
       </div>
       <!-- Charts row 3 -->
@@ -863,7 +872,7 @@
 <script src="js/auth.js?v=20261225s1"></script>
 <script src="js/persetujuan.js?v=20261225s1"></script>
 <script src="js/app.js?v=20261225s1"></script>
-<script src="js/dashboard.js?v=20261225k1"></script>
+<script src="js/dashboard.js?v=20261225n1"></script>
 <script src="js/benef.js?v=20261215b1"></script>
 <script src="js/pjum.js?v=20261225k5"></script>
 <script src="js/pages.js?v=20261225m1"></script>
