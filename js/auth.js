@@ -47,6 +47,7 @@ function setSession(token, user) {
     initial:  user.initial,
     programs: user.programs || null,
     isAdmin:  !!user.isAdmin,
+    isStaf:   !!user.isStaf,
     loginAt:  Date.now()
   }));
 }
@@ -262,7 +263,7 @@ function updateTopbarAvatar(session) {
     /* Tambah badge role dan tombol logout setelah av-name */
     var roleSpan = document.createElement('span');
     roleSpan.className   = 'coord-role-badge';
-    roleSpan.textContent = session.isAdmin ? 'Admin' : 'Koordinator';
+    roleSpan.textContent = session.isAdmin ? 'Admin' : (session.isStaf ? 'Staf' : 'Koordinator');
     avatar.appendChild(roleSpan);
 
     var logoutBtn = document.createElement('button');
@@ -464,9 +465,13 @@ function injectLoginUI() {
     '    <p>Yayasan Ayo Indonesia</p>',
     '  </div>',
     '  <div class="field">',
-    '    <label for="yai-username">Username</label>',
+    '    <label for="yai-username" id="yai-lbl-user">Username / Email</label>',
     '    <input type="text" id="yai-username" placeholder=""',
     '           autocomplete="username" autocapitalize="none" spellcheck="false">',
+    '  </div>',
+    '  <div class="field" id="yai-field-nama" style="display:none">',
+    '    <label for="yai-nama">Nama</label>',
+    '    <select id="yai-nama"><option value="">Memuat daftar nama…</option></select>',
     '  </div>',
     '  <div class="field">',
     '    <label for="yai-password">Password</label>',
@@ -490,7 +495,7 @@ function injectLoginUI() {
     '  <button id="yai-login-btn">Masuk</button>',
     '  <div id="yai-login-err"></div>',
     '  <div id="yai-login-info"></div>',
-    '  <div id="yai-login-links"><a href="#" id="yai-link-daftar">Daftar akun koordinator</a><span aria-hidden="true">·</span><a href="#" id="yai-link-lupa">Lupa sandi?</a></div>',
+    '  <div id="yai-login-links"><a href="#" id="yai-link-daftar">Daftar akun koordinator</a><span aria-hidden="true">·</span><a href="#" id="yai-link-staf">Daftar sebagai staf</a><span aria-hidden="true">·</span><a href="#" id="yai-link-lupa">Lupa sandi?</a></div>',
     '  <div id="yai-login-contact">',
     '    Butuh akun atau bantuan akses? Hubungi admin',
     '    <a class="wa" href="https://wa.me/6285333068814" target="_blank" rel="noopener">',
@@ -519,6 +524,9 @@ function ensureAuthExtraStyles() {
   var st = document.createElement('style');
   st.id = 'yai-auth-extra-style';
   st.textContent = [
+    '#yai-login-card select{width:100%;box-sizing:border-box;border:1.5px solid #28586A;border-radius:12px;padding:12px 14px;font-size:14px;font-family:inherit;color:#fff;background:rgba(3,20,29,.7);outline:none;cursor:pointer;}',
+    '#yai-login-card select:focus{border-color:#5CC3D2;box-shadow:0 0 0 3px rgba(92,195,210,.22);}',
+    '#yai-login-card select option{background:#0A2D3F;color:#fff;}',
     '#yai-login-links{margin-top:16px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:#8FB4BF;}',
     '#yai-login-links a{color:#7FD0DC;text-decoration:none;font-weight:700;}',
     '#yai-login-links a:hover{text-decoration:underline;}',
@@ -544,36 +552,81 @@ function ensureAuthExtraStyles() {
 
 function setMode(mode) {
   _mode = mode;
-  var daftar = (mode === 'daftar');
+  var daftar = (mode === 'daftar'), staf = (mode === 'staf');
   var f2    = document.getElementById('yai-field-pwd2');
+  var fNama = document.getElementById('yai-field-nama');
   var btn   = document.getElementById('yai-login-btn');
   var link  = document.getElementById('yai-link-daftar');
+  var linkS = document.getElementById('yai-link-staf');
+  var usr   = document.getElementById('yai-username');
+  var lblU  = document.getElementById('yai-lbl-user');
   var pwd   = document.getElementById('yai-password');
   var pwd2  = document.getElementById('yai-password2');
   var lbl   = document.querySelector('label[for="yai-password"]');
   var errEl = document.getElementById('yai-login-err');
   var info  = document.getElementById('yai-login-info');
-  if (f2)   f2.style.display = daftar ? '' : 'none';
-  if (btn)  btn.textContent  = daftar ? 'Daftar' : 'Masuk';
-  if (link) link.textContent = daftar ? 'Sudah punya akun? Masuk' : 'Daftar akun koordinator';
-  if (lbl)  lbl.textContent  = daftar ? 'Password baru' : 'Password';
-  if (pwd)  { pwd.autocomplete = daftar ? 'new-password' : 'current-password'; pwd.value = ''; }
-  if (pwd2) pwd2.value = '';
+  if (f2)    f2.style.display    = (daftar || staf) ? '' : 'none';
+  if (fNama) fNama.style.display = staf ? '' : 'none';
+  if (btn)   btn.textContent  = staf ? 'Kirim pendaftaran' : (daftar ? 'Daftar' : 'Masuk');
+  if (link)  link.textContent  = daftar ? 'Sudah punya akun? Masuk' : 'Daftar akun koordinator';
+  if (linkS) linkS.textContent = staf ? 'Sudah punya akun? Masuk' : 'Daftar sebagai staf';
+  if (lblU)  lblU.textContent  = staf ? 'Email' : (daftar ? 'Username' : 'Username / Email');
+  if (usr)   { usr.type = staf ? 'email' : 'text'; usr.autocomplete = staf ? 'email' : 'username'; }
+  if (lbl)   lbl.textContent  = (daftar || staf) ? 'Password baru' : 'Password';
+  if (pwd)   { pwd.autocomplete = (daftar || staf) ? 'new-password' : 'current-password'; pwd.value = ''; }
+  if (pwd2)  pwd2.value = '';
   if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
   if (info) {
     if (daftar) {
       info.textContent = 'Pendaftaran hanya untuk koordinator yang akunnya belum memiliki sandi. Buat sandi minimal 8 karakter dan jangan memuat nama pengguna.';
       info.style.display = 'block';
+    } else if (staf) {
+      info.textContent = 'Isi email, pilih nama Anda dari daftar, lalu buat sandi (minimal 8 karakter). Akun baru bisa dipakai setelah disetujui admin. Persetujuan hanya sekali.';
+      info.style.display = 'block';
     } else {
       info.style.display = 'none';
     }
   }
+  if (staf) muatNamaStaf();
+}
+
+/* Daftar nama staf untuk dropdown pendaftaran (dari server, sama dengan filter Staf) */
+var _namaStaf = null;
+function isiDropdownNama(daftar) {
+  var sel = document.getElementById('yai-nama');
+  if (!sel) return;
+  sel.innerHTML = '';
+  var o0 = document.createElement('option');
+  o0.value = ''; o0.textContent = '— Pilih nama —';
+  sel.appendChild(o0);
+  daftar.forEach(function(n) {
+    var o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    sel.appendChild(o);
+  });
+}
+function muatNamaStaf() {
+  if (_namaStaf) { isiDropdownNama(_namaStaf); return; }
+  var sel = document.getElementById('yai-nama');
+  if (sel) sel.innerHTML = '<option value="">Memuat daftar nama…</option>';
+  callServer({ action: 'dbStafList' }).then(function(res) {
+    if (!res || !res.ok || !res.nama || !res.nama.length) {
+      if (sel) sel.innerHTML = '<option value="">Daftar nama tidak tersedia</option>';
+      tampilErrLogin((res && res.error) || 'Daftar nama belum dapat dimuat. Coba lagi sebentar.');
+      return;
+    }
+    _namaStaf = res.nama;
+    isiDropdownNama(_namaStaf);
+  }).catch(function() {
+    if (sel) sel.innerHTML = '<option value="">Daftar nama tidak tersedia</option>';
+    tampilErrLogin('Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.');
+  });
 }
 
 function tampilLupa() {
   var info = document.getElementById('yai-login-info');
   if (!info) return;
-  info.textContent = 'Untuk reset sandi, hubungi admin lewat kontak di bawah. Admin akan membuka pendaftaran ulang untuk akun Anda, lalu Anda membuat sandi baru lewat Daftar akun koordinator.';
+  info.textContent = 'Untuk reset sandi, hubungi admin lewat kontak di bawah. Admin akan membuatkan sandi sementara; masuk dengan sandi itu lalu ganti lewat ikon kunci di pojok atas.';
   info.style.display = 'block';
 }
 
@@ -631,6 +684,7 @@ function kirimAuth(body, labelProses) {
 
 function handleLogin() {
   if (_mode === 'daftar') { handleDaftar(); return; }
+  if (_mode === 'staf')   { handleDaftarStaf(); return; }
 
   var usrEl  = document.getElementById('yai-username');
   var pwdEl  = document.getElementById('yai-password');
@@ -679,6 +733,62 @@ function handleDaftar() {
     return;
   }
   kirimAuth({ action: 'dbDaftar', username: username, sandi: password }, 'Mendaftar…');
+}
+
+/* Pendaftaran staf: akun dibuat berstatus "menunggu"; admin menyetujui sekali */
+function handleDaftarStaf() {
+  var usrEl  = document.getElementById('yai-username');
+  var namaEl = document.getElementById('yai-nama');
+  var pwdEl  = document.getElementById('yai-password');
+  var pwd2El = document.getElementById('yai-password2');
+  var errEl  = document.getElementById('yai-login-err');
+  var btn    = document.getElementById('yai-login-btn');
+
+  var email    = (usrEl.value || '').trim().toLowerCase();
+  var nama     = namaEl ? namaEl.value : '';
+  var password = (pwdEl.value || '').trim();
+  var ulang    = (pwd2El.value || '').trim();
+
+  errEl.style.display = 'none';
+  errEl.textContent   = '';
+
+  if (!email || !nama || !password || !ulang) {
+    tampilErrLogin('Email, nama, password, dan ulangi password wajib diisi.');
+    return;
+  }
+  if (!/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/.test(email)) {
+    tampilErrLogin('Format email tidak valid.');
+    return;
+  }
+  if (password !== ulang) { tampilErrLogin('Ulangi password tidak sama.'); return; }
+  if (password.length < 8) { tampilErrLogin('Password minimal 8 karakter.'); return; }
+  if (password.toLowerCase().indexOf(email) >= 0) {
+    tampilErrLogin('Password tidak boleh memuat email.');
+    return;
+  }
+
+  var teksAwal = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Mengirim…';
+  callServer({ action: 'dbStafDaftar', email: email, nama: nama, sandi: password }).then(function(res) {
+    btn.disabled = false;
+    btn.textContent = teksAwal;
+    if (!res || !res.ok) {
+      tampilErrLogin((res && res.error) ? res.error : 'Permintaan gagal. Silakan coba lagi.');
+      return;
+    }
+    setMode('login');
+    usrEl.value = email;
+    var info = document.getElementById('yai-login-info');
+    if (info) {
+      info.textContent = res.pesan || 'Pendaftaran terkirim. Tunggu persetujuan admin.';
+      info.style.display = 'block';
+    }
+  }).catch(function() {
+    btn.disabled = false;
+    btn.textContent = teksAwal;
+    tampilErrLogin('Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.');
+  });
 }
 
 /* Dialog ubah sandi (setelah login): wajib sandi lama */
@@ -774,6 +884,13 @@ function applyAuthAfterLoad() {
       /* Update avatar di topbar */
       updateTopbarAvatar(session);
 
+      /* Halaman Persetujuan hanya untuk admin */
+      var navP = document.getElementById('nav-persetujuan');
+      if (navP && session.isAdmin) {
+        navP.style.display = '';
+        if (typeof window.siapkanPersetujuan === 'function') window.siapkanPersetujuan();
+      }
+
       /* Kunci filter jika bukan admin */
       if (!session.isAdmin && session.programs) {
         lockProgramFilters(session.programs);
@@ -855,6 +972,11 @@ function attachLoginEvents() {
   if (linkDaftar) linkDaftar.addEventListener('click', function(e) {
     e.preventDefault();
     setMode(_mode === 'daftar' ? 'login' : 'daftar');
+  });
+  var linkStaf = document.getElementById('yai-link-staf');
+  if (linkStaf) linkStaf.addEventListener('click', function(e) {
+    e.preventDefault();
+    setMode(_mode === 'staf' ? 'login' : 'staf');
   });
   var linkLupa = document.getElementById('yai-link-lupa');
   if (linkLupa) linkLupa.addEventListener('click', function(e) {
