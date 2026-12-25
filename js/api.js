@@ -331,6 +331,17 @@ async function fetchRawData(force) {
     else row[window.B.gender] = '—';
   });
 
+  /* Keamanan: netralkan karakter HTML pada semua sel teks sebelum dipakai halaman */
+  var _bersihkanSel = function(rows) {
+    var peta = { '<': '\u2039', '>': '\u203a', '"': '\u201d', "'": '\u2019' };
+    rows.forEach(function(row) {
+      for (var i = 0; i < row.length; i++) {
+        if (typeof row[i] === 'string') row[i] = row[i].replace(/[<>"']/g, function(c) { return peta[c]; });
+      }
+    });
+  };
+  _bersihkanSel(pjum); _bersihkanSel(benef);
+
   window.rawPjum  = pjum;
   window.rawBenef = benef;
   window._rawPjumAll = window.rawPjum; window._rawBenefAll = window.rawBenef;
