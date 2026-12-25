@@ -107,27 +107,26 @@
     countFilters();
   }
 
-  /* Analisis Data: tanpa filter; tab membagi blok analisis, panel insight jadi satu tab */
+  /* Analisis Data: tanpa filter; tab membagi blok analisis */
   function setupAnalitik() {
     var page = document.getElementById('page-analitik');
     if (!page || page.getAttribute('data-tabs-ready')) return;
     var layout = page.querySelector('.analitik-layout');
     var main = layout && layout.querySelector('.analitik-main');
     var rail = layout && layout.querySelector('.insight-rail');
-    if (!main || !rail) return;
+    if (!main) return;
     var blocks = Array.prototype.filter.call(main.children, function(el) { return el.nodeType === 1; });
-    var groups = ['banding', 'efisiensi', 'efisiensi', 'sebaran', 'sebaran', 'tren', 'tren'];
+    var groups = ['banding', 'profil', 'tren', 'tren'];
     /* Pengaman: kalau susunan halaman berbeda dari yang diharapkan, jangan diubah */
     if (blocks.length !== groups.length) return;
     blocks.forEach(function(el, i) { el.setAttribute('data-tab', groups[i]); });
-    rail.setAttribute('data-tab', 'insight');
 
     var wrap = document.createElement('div');
     wrap.className = 'tabs-bar no-tools';
-    wrap.innerHTML = tabButtons([['banding', 'Perbandingan'], ['efisiensi', 'Efisiensi'], ['sebaran', 'Sebaran'], ['tren', 'Tren & Kualitas'], ['insight', 'Insight']]);
+    wrap.innerHTML = tabButtons([['banding', 'Perbandingan'], ['profil', 'Profil Benef'], ['tren', 'Tren & Kualitas']]);
     layout.parentNode.insertBefore(wrap, layout);
     layout.classList.add('tabbed');
-    bindTabs(wrap, blocks.concat([rail]));
+    bindTabs(wrap, blocks);
     page.setAttribute('data-tabs-ready', '1');
   }
 
