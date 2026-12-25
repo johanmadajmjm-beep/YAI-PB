@@ -1041,3 +1041,28 @@ html[data-theme="dark"] .notif-panel { box-shadow: 0 12px 40px rgba(0,0,0,.55); 
 /* Tombol Refresh: ikon saja */
 .refresh-btn { font-size: 0; gap: 0; padding: 0; width: 30px; height: 30px; justify-content: center; align-items: center; }
 .refresh-btn svg { width: 14px; height: 14px; }
+
+
+/* ── Layar sambutan saat memuat data ── */
+.welcome-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 16px; text-align: center; max-width: 100%; }
+.welcome-mascot { width: clamp(180px, 30vh, 280px); height: auto; overflow: visible; }
+.welcome-title { margin: 6px 0 0; font-size: clamp(22px, 4.2vw, 46px); font-weight: 900; letter-spacing: .05em; line-height: 1.25; color: var(--text); display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .5em; }
+.welcome-title .ww { display: inline-flex; white-space: nowrap; }
+.welcome-title .ww.nm { color: var(--orange); }
+.welcome-title .wl { display: inline-block; animation: wl-wave 1.8s ease-in-out infinite; }
+.loading-overlay .welcome-sub { margin: 0; font-size: clamp(13px, 1.6vw, 16px); color: var(--text3); }
+.welcome-bar { width: min(260px, 60vw); height: 5px; border-radius: 99px; background: var(--orange-mid); overflow: hidden; margin-top: 4px; }
+.welcome-bar span { display: block; height: 100%; width: 40%; border-radius: 99px; background: linear-gradient(90deg, var(--orange), #FDBA74); animation: wbar 1.3s ease-in-out infinite; }
+.mascot-float { animation: mfloat 2.4s ease-in-out infinite; }
+.mascot-shadow { transform-box: fill-box; transform-origin: center; animation: mshadow 2.4s ease-in-out infinite; }
+.mascot-wave { transform-box: view-box; transform-origin: 146px 128px; animation: mwave .85s ease-in-out infinite alternate; }
+.mascot-eye { transform-box: fill-box; transform-origin: center; animation: mblink 4s infinite; }
+@keyframes wl-wave { 0%, 55%, 100% { transform: translateY(0); } 28% { transform: translateY(-.32em); } }
+@keyframes mfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes mshadow { 0%, 100% { transform: scaleX(1); opacity: .28; } 50% { transform: scaleX(.86); opacity: .18; } }
+@keyframes mwave { from { transform: rotate(-16deg); } to { transform: rotate(24deg); } }
+@keyframes mblink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes wbar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-title .wl, .mascot-float, .mascot-shadow, .mascot-wave, .mascot-eye, .welcome-bar span { animation: none; }
+}
