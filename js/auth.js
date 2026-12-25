@@ -550,7 +550,19 @@ function ensureAuthExtraStyles() {
   document.head.appendChild(st);
 }
 
+/* Tombol kembali browser: dari Daftar akun baru kembali ke halaman masuk, bukan keluar situs */
+var _popMode = false;
+window.addEventListener('popstate', function() {
+  if (_mode !== 'login' && document.getElementById('yai-login-card')) {
+    _popMode = true;
+    try { setMode('login'); } finally { _popMode = false; }
+  }
+});
+
 function setMode(mode) {
+  if (!_popMode && _mode === 'login' && mode !== 'login') {
+    try { history.pushState({ yaiMode: mode }, ''); } catch (e) {}
+  }
   _mode = mode;
   var daftar = (mode === 'daftar'), staf = (mode === 'staf');
   var f2    = document.getElementById('yai-field-pwd2');
