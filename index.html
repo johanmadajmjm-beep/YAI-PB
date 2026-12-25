@@ -285,7 +285,7 @@
         </div>
         <div class="fg fg-sm"><label>Tahun</label><select id="bf-tahun"><option value="">Semua</option></select></div>
         <div class="fg fg-sm"><label>Bulan</label><select id="bf-bulan"><option value="">Semua</option></select></div>
-        <div class="fg fg-wide"><label>Cari</label><input type="text" id="bf-cari" placeholder="nama / desa / kegiatan…"/></div>
+        <div class="fg fg-wide"><label>Cari</label><input type="text" id="bf-cari" autocomplete="off" name="bf-cari-x" placeholder="nama / desa / kegiatan…"/></div>
         <div class="filter-actions">
           <button class="btn-filter secondary" id="bf-reset">↺ Reset</button>
           <button class="btn-export" title="Export PDF" onclick="exportBenefPDF()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg></button>
@@ -378,7 +378,7 @@
         <div class="table-header">
           <h3>Data Beneficiary Lengkap</h3>
           <span class="tbl-count" id="benef-tbl-count">—</span>
-          <input class="tbl-search" id="benef-tbl-search" placeholder="Cari nama / desa / kegiatan…" oninput="renderBenefTable()"/>
+          <input class="tbl-search" id="benef-tbl-search" autocomplete="off" name="benef-tbl-cari-x" placeholder="Cari nama / desa / kegiatan…" oninput="renderBenefTable()"/>
         </div>
         <div class="tbl-scroll">
           <table class="data-table">
@@ -410,7 +410,7 @@
         <div class="fg fg-wide"><label>Kode Kegiatan</label><select id="pf-kode"><option value="">Semua</option></select></div>
         <div class="fg fg-sm"><label>Tahun</label><select id="pf-tahun"><option value="">Semua</option></select></div>
         <div class="fg fg-sm"><label>Bulan</label><select id="pf-bulan"><option value="">Semua</option></select></div>
-        <div class="fg fg-wide"><label>Cari</label><input type="text" id="pf-cari" placeholder="kegiatan / item…"/></div>
+        <div class="fg fg-wide"><label>Cari</label><input type="text" id="pf-cari" autocomplete="off" name="pf-cari-x" placeholder="kegiatan / item…"/></div>
         <div class="filter-actions">
           <button class="btn-filter secondary" id="pf-reset">↺ Reset</button>
           <button class="btn-export" title="Export PDF" onclick="exportPjumPDF()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg></button>
@@ -504,7 +504,7 @@
         <div class="table-header">
           <h3>Detail Transaksi PJUM</h3>
           <span class="tbl-count" id="pjum-tbl-count">—</span>
-          <input class="tbl-search" id="pjum-tbl-search" placeholder="Cari kegiatan / item / staf…" oninput="renderPjumTable()"/>
+          <input class="tbl-search" id="pjum-tbl-search" autocomplete="off" name="pjum-tbl-cari-x" placeholder="Cari kegiatan / item / staf…" oninput="renderPjumTable()"/>
         </div>
         <div class="tbl-scroll">
           <table class="data-table">
@@ -842,7 +842,8 @@
           <div class="chart-title">Pengaturan Sandi</div>
           <div class="chart-sub">Sandi baru minimal 8 karakter dan tidak memuat nama pengguna. Lupa sandi lama? Hubungi admin untuk reset.</div>
           <label for="set-pw-old">Sandi lama</label>
-          <input type="password" id="set-pw-old" autocomplete="current-password">
+          <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="display:none">
+      <input type="password" id="set-pw-old" autocomplete="current-password">
           <label for="set-pw-new">Sandi baru</label>
           <input type="password" id="set-pw-new" autocomplete="new-password">
           <label for="set-pw-new2">Ulangi sandi baru</label>
