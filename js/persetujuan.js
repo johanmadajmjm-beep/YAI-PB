@@ -361,7 +361,10 @@
       '#rs-pesan{display:none;margin-bottom:12px;padding:9px 13px;border-radius:9px;font-size:12.5px;}',
       '#rs-pesan.err{display:block;background:#FEE2E2;color:#991B1B;}',
       '#rs-pesan.ok{display:block;background:var(--green-lt);color:var(--green-text);}',
-      '#set-resmi .rs-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}',
+      '#set-resmi .rs-chips{margin-top:12px;max-height:340px;overflow:auto;border-top:1px solid var(--border);}',
+      '#set-resmi .rs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:1px solid var(--border);font-size:12.5px;font-weight:600;}',
+      '#set-resmi button.rs-hapus{padding:3px 11px;border-radius:8px;border:1px solid #FCA5A5;background:transparent;color:#F87171;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;}',
+      '#set-resmi button.rs-hapus:disabled{opacity:.5;cursor:not-allowed;}',
       '#set-resmi .rs-chip{padding:3px 10px;border-radius:99px;background:var(--surface-2);font-size:11.5px;font-weight:600;}'
     ].join('');
     document.head.appendChild(st);
@@ -401,15 +404,19 @@
     ref.parentNode.insertBefore(p, ref);
     document.getElementById('rs-staf-simpan').addEventListener('click', tambahStafResmi);
     document.getElementById('rs-prog-simpan').addEventListener('click', tambahProgramResmi);
+    p.addEventListener('click', function(e) {
+      var b = e.target.closest ? e.target.closest('button.rs-hapus') : null;
+      if (b) hapusResmi(b);
+    });
     return p;
   }
   function muatResmi() {
     if (!panelResmi()) return;
     panggil({ action: 'dbResmiDaftar' }).then(function(r) {
       if (!r || !r.ok) { pesanResmi((r && r.error) || 'Gagal memuat Daftar Resmi.', 'err'); return; }
-      var c = function(a) { return a.map(function(x) { return '<span class="rs-chip">' + esc(x) + '</span>'; }).join(''); };
-      document.getElementById('rs-staf-daftar').innerHTML = c(r.staf || []);
-      document.getElementById('rs-prog-daftar').innerHTML = c(r.program || []);
+      var c = function(a, jenis) { return a.map(function(x) { return '<div class="rs-row"><span>' + esc(x) + '</span><button type="button" class="rs-hapus" data-jenis="' + jenis + '" data-nama="' + esc(x) + '" title="Hapus">Hapus</button></div>'; }).join(''); };
+      document.getElementById('rs-staf-daftar').innerHTML = c(r.staf || [], 'staf');
+      document.getElementById('rs-prog-daftar').innerHTML = c(r.program || [], 'program');
       var sel = document.getElementById('rs-kor');
       var nilai = sel.value;
       sel.innerHTML = '<option value="">— tanpa koordinator —</option>' + (r.koordinator || []).map(function(k) {
@@ -433,6 +440,16 @@
       btn.disabled = false;
       if (e && e.message === 'sesi') return;
       pesanResmi('Tidak dapat terhubung ke server. Coba lagi.', 'err');
+    });
+  }
+  function hapusResmi(btn) {
+    var jenis = btn.getAttribute('data-jenis'), nama = btn.getAttribute('data-nama');
+    var tanya = jenis === 'staf'
+      ? 'Hapus staf "' + nama + '" dari Daftar Resmi?\nNamanya hilang dari pilihan daftar akun dan login Uploader, dan berkasnya ditolak. Akun dashboard dan data lama tidak dihapus.'
+      : 'Hapus program "' + nama + '" dari Daftar Resmi?\nProgram juga dilepas dari daftar program koordinator, dan berkas baru dengan program ini ditolak. Data lama tidak dihapus.';
+    if (!confirm(tanya)) return;
+    kirimResmi(btn, jenis === 'staf' ? { action: 'dbResmiHapusStaf', sapaan: nama } : { action: 'dbResmiHapusProgram', nama: nama }, function(r) {
+      return (jenis === 'staf' ? 'Staf ' + r.sapaan : 'Program ' + r.program) + ' dihapus dari Daftar Resmi.';
     });
   }
   function tambahStafResmi() {
