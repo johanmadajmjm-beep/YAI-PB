@@ -344,16 +344,130 @@
     });
   }
 
+  /* ── Tab "Daftar Resmi" (admin): staf dan program yang sah untuk Uploader ── */
+  function gayaResmi() {
+    if (document.getElementById('rs-style')) return;
+    var st = document.createElement('style');
+    st.id = 'rs-style';
+    st.textContent = [
+      '#set-resmi .rs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;}',
+      '#set-resmi .rs-card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--card);}',
+      '#set-resmi h3{margin:0 0 4px;font-size:14px;}',
+      '#set-resmi p.rs-h{margin:0 0 10px;font-size:11.5px;color:var(--text3);line-height:1.5;}',
+      '#set-resmi label{display:block;font-size:11.5px;font-weight:700;margin:10px 0 4px;color:var(--text2);}',
+      '#set-resmi input,#set-resmi select{width:100%;box-sizing:border-box;padding:9px 11px;font-size:13px;border:1.5px solid var(--border);border-radius:9px;background:var(--surface-2,transparent);color:var(--text);font-family:inherit;}',
+      '#set-resmi button.rs-btn{margin-top:12px;padding:8px 16px;border-radius:9px;border:0;background:var(--orange);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;}',
+      '#set-resmi button.rs-btn:disabled{opacity:.55;cursor:not-allowed;}',
+      '#rs-pesan{display:none;margin-bottom:12px;padding:9px 13px;border-radius:9px;font-size:12.5px;}',
+      '#rs-pesan.err{display:block;background:#FEE2E2;color:#991B1B;}',
+      '#rs-pesan.ok{display:block;background:var(--green-lt);color:var(--green-text);}',
+      '#set-resmi .rs-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}',
+      '#set-resmi .rs-chip{padding:3px 10px;border-radius:99px;background:var(--surface-2);font-size:11.5px;font-weight:600;}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+  function pesanResmi(t, k) {
+    var e = document.getElementById('rs-pesan');
+    if (!e) return;
+    e.className = k || '';
+    e.textContent = t || '';
+  }
+  function panelResmi() {
+    var p = document.getElementById('set-resmi');
+    if (p) return p;
+    var ref = document.getElementById('set-sandi');
+    if (!ref || !ref.parentNode) return null;
+    gayaResmi();
+    p = document.createElement('div');
+    p.id = 'set-resmi';
+    p.style.display = 'none';
+    p.innerHTML =
+      '<div id="rs-pesan"></div>' +
+      '<div class="rs-grid">' +
+        '<div class="rs-card"><h3>Staf baru</h3>' +
+          '<p class="rs-h">Staf yang ada di daftar ini boleh mengunggah di Uploader dan mendaftar akun dashboard. Selain nama di daftar, berkas ditolak.</p>' +
+          '<label for="rs-sapaan">Nama sapaan (dipakai di login Uploader)</label><input id="rs-sapaan" maxlength="30" autocomplete="off">' +
+          '<label for="rs-lengkap">Nama lengkap (opsional)</label><input id="rs-lengkap" maxlength="80" autocomplete="off">' +
+          '<button type="button" class="rs-btn" id="rs-staf-simpan">Tambah staf</button>' +
+          '<div class="rs-chips" id="rs-staf-daftar"></div></div>' +
+        '<div class="rs-card"><h3>Proyek / program baru</h3>' +
+          '<p class="rs-h">Awalan "Ayo - " ditambahkan otomatis. Pilih koordinator pemegang agar program muncul di akunnya.</p>' +
+          '<label for="rs-prog">Nama program</label><input id="rs-prog" maxlength="50" autocomplete="off">' +
+          '<label for="rs-kor">Koordinator pemegang (opsional)</label><select id="rs-kor"><option value="">— tanpa koordinator —</option></select>' +
+          '<button type="button" class="rs-btn" id="rs-prog-simpan">Tambah program</button>' +
+          '<div class="rs-chips" id="rs-prog-daftar"></div></div>' +
+      '</div>' +
+      '<p class="rs-h" style="margin-top:14px">Untuk menghapus atau mengubah nama, edit langsung sheet Daftar_Valid. Pilihan program pada template Excel tetap diperbarui manual.</p>';
+    ref.parentNode.insertBefore(p, ref);
+    document.getElementById('rs-staf-simpan').addEventListener('click', tambahStafResmi);
+    document.getElementById('rs-prog-simpan').addEventListener('click', tambahProgramResmi);
+    return p;
+  }
+  function muatResmi() {
+    if (!panelResmi()) return;
+    panggil({ action: 'dbResmiDaftar' }).then(function(r) {
+      if (!r || !r.ok) { pesanResmi((r && r.error) || 'Gagal memuat Daftar Resmi.', 'err'); return; }
+      var c = function(a) { return a.map(function(x) { return '<span class="rs-chip">' + esc(x) + '</span>'; }).join(''); };
+      document.getElementById('rs-staf-daftar').innerHTML = c(r.staf || []);
+      document.getElementById('rs-prog-daftar').innerHTML = c(r.program || []);
+      var sel = document.getElementById('rs-kor');
+      var nilai = sel.value;
+      sel.innerHTML = '<option value="">— tanpa koordinator —</option>' + (r.koordinator || []).map(function(k) {
+        return '<option value="' + esc(k.u) + '">' + esc(k.nama) + '</option>';
+      }).join('');
+      sel.value = nilai;
+    }).catch(function(e) {
+      if (e && e.message === 'sesi') return;
+      pesanResmi('Tidak dapat terhubung ke server. Coba lagi.', 'err');
+    });
+  }
+  function kirimResmi(btn, data, sukses) {
+    btn.disabled = true;
+    pesanResmi('', '');
+    panggil(data).then(function(r) {
+      btn.disabled = false;
+      if (!r || !r.ok) { pesanResmi((r && r.error) || 'Gagal menyimpan.', 'err'); return; }
+      pesanResmi(sukses(r), 'ok');
+      muatResmi();
+    }).catch(function(e) {
+      btn.disabled = false;
+      if (e && e.message === 'sesi') return;
+      pesanResmi('Tidak dapat terhubung ke server. Coba lagi.', 'err');
+    });
+  }
+  function tambahStafResmi() {
+    var s = document.getElementById('rs-sapaan'), l = document.getElementById('rs-lengkap');
+    var btn = document.getElementById('rs-staf-simpan');
+    if (!s.value.trim()) { pesanResmi('Nama sapaan wajib diisi.', 'err'); return; }
+    if (!confirm('Tambahkan staf "' + s.value.trim() + '" ke Daftar Resmi?')) return;
+    kirimResmi(btn, { action: 'dbResmiTambahStaf', sapaan: s.value, lengkap: l.value }, function(r) {
+      s.value = ''; l.value = '';
+      return 'Staf ' + r.sapaan + ' ditambahkan. Ia kini bisa mendaftar akun di dashboard dan mengunggah berkas.';
+    });
+  }
+  function tambahProgramResmi() {
+    var p = document.getElementById('rs-prog'), k = document.getElementById('rs-kor');
+    var btn = document.getElementById('rs-prog-simpan');
+    if (!p.value.trim()) { pesanResmi('Nama program wajib diisi.', 'err'); return; }
+    if (!confirm('Tambahkan program "' + p.value.trim() + '" ke Daftar Resmi?')) return;
+    kirimResmi(btn, { action: 'dbResmiTambahProgram', nama: p.value, koordinator: k.value }, function(r) {
+      p.value = '';
+      return 'Program ' + r.program + ' ditambahkan. Ingat memperbarui pilihan program di template Excel.';
+    });
+  }
+
   function tampilTabPengaturan(nama) {
-    if (nama === 'persetujuan' && !adalahAdmin()) nama = 'sandi';
+    if ((nama === 'persetujuan' || nama === 'resmi') && !adalahAdmin()) nama = 'sandi';
+    if (nama === 'resmi') panelResmi();
     _setTab = nama;
-    ['persetujuan', 'sandi'].forEach(function(k) {
+    ['persetujuan', 'resmi', 'sandi'].forEach(function(k) {
       var p = document.getElementById('set-' + k);
       if (p) p.style.display = (k === nama) ? '' : 'none';
       var b = document.querySelector('#set-tabs [data-set="' + k + '"]');
       if (b) { b.classList.toggle('active', k === nama); b.setAttribute('aria-selected', k === nama ? 'true' : 'false'); }
     });
     if (nama === 'persetujuan') muat(false);
+    if (nama === 'resmi') muatResmi();
   }
 
   function pasangPengaturan() {
@@ -363,6 +477,7 @@
     gayaSandi();
     var h = '<div class="tabs-list" role="tablist">';
     if (adalahAdmin()) h += '<button type="button" role="tab" class="tab-btn" data-set="persetujuan">Persetujuan<span class="n" id="set-tab-badge" style="display:none">0</span></button>';
+    if (adalahAdmin()) h += '<button type="button" role="tab" class="tab-btn" data-set="resmi">Daftar Resmi</button>';
     h += '<button type="button" role="tab" class="tab-btn" data-set="sandi">Pengaturan Sandi</button></div>';
     bar.innerHTML = h;
     bar.addEventListener('click', function(e) {
