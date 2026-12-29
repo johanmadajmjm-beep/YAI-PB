@@ -561,8 +561,21 @@
     });
   }
 
+  /* Data ITT + Budget yang ikut terkirim bersama PJUM/Benef saat dashboard dimuat (api.js), dipakai bila lebih baru dari yang ada */
+  function pakaiAwal() {
+    var a = window._ittAwal;
+    if (!a || !a.baca || !a.daftar || !a.baca.program) return;
+    window._ittAwal = null;
+    if (S.data && S.at >= a.at) return;
+    S.daftar = a.daftar;
+    S.data = a.baca.program.map(olah);
+    S.at = a.at;
+    simpanCache();
+  }
+
   window.bukaITT = function() {
     pasang();
+    pakaiAwal();
     if (!S.data) bacaCache();
     if (S.data) {
       tampilkan();
