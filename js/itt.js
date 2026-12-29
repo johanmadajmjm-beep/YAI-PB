@@ -67,6 +67,8 @@
       '.itt-blok{margin-bottom:18px;}',
       '.itt-blok .table-header{flex-wrap:wrap;gap:8px;}',
       '.itt-meta{font-size:11.5px;color:var(--text3);}',
+      '.itt-neg{color:#C0392B;font-weight:700;}',
+      '.itt-sum td{background:#FFF7E0;color:#8A5A00;font-size:12px;}',
       '.itt-tbl{min-width:760px;}',
       '.itt-tbl th,.itt-tbl td{vertical-align:top;font-size:12px;}',
       '.itt-tbl td.grp{background:var(--surface-2);min-width:170px;max-width:220px;white-space:normal;overflow-wrap:anywhere;}',
@@ -330,6 +332,53 @@
   }
 
   /* ── Tab Budget (tabel) ── */
+  /* ── Pengeluaran dan saldo: dari data PJUM, program sama, dalam rentang periode program ── */
+  function kodeN(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
+  function hitungPengeluaran(p) {
+    var pj = window.rawPjum;
+    if (!Array.isArray(pj)) return null;
+    var nm = kodeN(p.program), dari = null, sampai = null;
+    if (p.tahunMulai && p.bulanMulai) dari = p.tahunMulai * 12 + (p.bulanMulai - 1);
+    if (p.tahunAkhir && p.bulanAkhir) sampai = p.tahunAkhir * 12 + (p.bulanAkhir - 1);
+    var ioDari = {}, ocDari = {};
+    p.rows.forEach(function(r) { var op = kodeN(r.kodeOP); if (op) { ioDari[op] = kodeN(r.kodeIO); ocDari[op] = kodeN(r.kodeOC); } });
+    var tingkat = [
+      ['Budgetline', function(b) { return kodeN(b.kodeBL); }],
+      ['Aktivitas', function(b) { return kodeN(b.kodeAkt); }],
+      ['Output', function(b) { return kodeN(b.kodeOP); }],
+      ['IO', function(b) { return ioDari[kodeN(b.kodeOP)] || ''; }],
+      ['Outcome', function(b) { return ocDari[kodeN(b.kodeOP)] || ''; }]
+    ];
+    var peta = {}, cache = {}, hasil = { per: {}, ringkas: [], tak: { n: 0, total: 0 }, total: 0, n: 0 };
+    function cocok(k) {
+      if (cache[k] !== undefined) return cache[k];
+      var res = null;
+      for (var i = 0; i < tingkat.length && !res; i++) {
+        var rows = p.bud.filter(function(b) { return tingkat[i][1](b) === k; });
+        if (rows.length) res = { t: tingkat[i][0], rows: rows };
+      }
+      cache[k] = res;
+      return res;
+    }
+    pj.forEach(function(x) {
+      if (kodeN(x[2]) !== nm) return;
+      var tg = String(x[0] || ''), y = parseInt(tg.slice(0, 4), 10), m = parseInt(tg.slice(5, 7), 10);
+      if (dari != null && sampai != null) {
+        if (!(y && m)) return;
+        var ym = y * 12 + m - 1;
+        if (ym < dari || ym > sampai) return;
+      }
+      var jml = angka(x[6]) || 0;
+      hasil.total += jml; hasil.n++;
+      var k = kodeN(x[3]), c = k ? cocok(k) : null;
+      if (!c) { hasil.tak.n++; hasil.tak.total += jml; return; }
+      if (c.rows.length === 1) { hasil.per[c.rows[0].id] = (hasil.per[c.rows[0].id] || 0) + jml; return; }
+      var kk = c.t + '|' + k;
+      if (!peta[kk]) { peta[kk] = { t: c.t, kode: String(x[3]).trim(), total: 0 }; hasil.ringkas.push(peta[kk]); }
+      peta[kk].total += jml;
+    });
+    return hasil;
+  }
   function gambarBudget() {
     var pane = $('itt-pane-budget');
     var list = programTampil();
@@ -337,17 +386,30 @@
     if (!p) { pane.innerHTML = '<div class="itt-kosong">Belum ada program yang bisa Anda lihat.</div>'; return; }
     S.progBud = p.program;
     var jml = p.bud.reduce(function(a, b) { return a + b.budget; }, 0);
+    var pg = hitungPengeluaran(p);
+    var meta = 'Total budget ' + rp(jml) + (pg ? ' · Pengeluaran ' + rp(pg.total) + ' · Saldo ' + rp(jml - pg.total) : '');
     var h = htmlProgTabs(list, p.program, 'bud') +
       '<div class="table-card itt-blok"><div class="table-header"><h3>' + esc(p.program) + '</h3>' +
-      '<span class="itt-meta">Total ' + rp(jml) + '</span><span class="tbl-count">' + p.bud.length + ' baris</span></div>' +
-      '<div class="tbl-scroll" style="max-height:none"><table class="data-table"><thead><tr><th>Output</th><th>Aktivitas</th><th>Budgetline</th><th>Item budget</th><th class="itt-num">Budget</th></tr></thead><tbody>';
-    if (!p.bud.length) h += '<tr><td colspan="5" class="itt-kosong">Belum ada budget.</td></tr>';
+      '<span class="itt-meta">' + meta + '</span><span class="tbl-count">' + p.bud.length + ' baris</span></div>' +
+      '<div class="tbl-scroll" style="max-height:none"><table class="data-table"><thead><tr><th>Output</th><th>Aktivitas</th><th>Budgetline</th><th>Item budget</th><th class="itt-num">Budget</th><th class="itt-num">Pengeluaran</th><th class="itt-num">Saldo</th></tr></thead><tbody>';
+    if (!p.bud.length) h += '<tr><td colspan="7" class="itt-kosong">Belum ada budget.</td></tr>';
     p.bud.forEach(function(b) {
+      var pen = pg ? (pg.per[b.id] || 0) : null, sal = pen == null ? null : b.budget - pen;
       h += '<tr><td><span class="itt-kode">' + esc(b.kodeOP) + '</span></td><td><span class="itt-kode">' + esc(b.kodeAkt) + '</span>' + esc(b.aktivitas) +
         '</td><td>' + esc(b.kodeBL) + '</td><td>' + esc(b.item) + '</td><td class="itt-num">' + rp(b.budget) + '</td>' +
-        '</tr>';
+        '<td class="itt-num">' + rp(pen) + '</td><td class="itt-num' + (sal != null && sal < 0 ? ' itt-neg' : '') + '">' + rp(sal) + '</td></tr>';
     });
-    pane.innerHTML = h + '</tbody></table></div></div>';
+    if (pg) {
+      pg.ringkas.forEach(function(r) {
+        h += '<tr class="itt-sum"><td colspan="4">Belum dirinci: kode PJUM ' + esc(r.kode) + ' cocok dengan lebih dari satu baris budget (' + esc(r.t) + ')</td><td class="itt-num">—</td><td class="itt-num">' + rp(r.total) + '</td><td class="itt-num">—</td></tr>';
+      });
+      if (pg.tak.n) h += '<tr class="itt-sum"><td colspan="4">Tidak terpetakan ke budget: ' + pg.tak.n + ' baris PJUM (kode kosong atau tidak cocok)</td><td class="itt-num">—</td><td class="itt-num">' + rp(pg.tak.total) + '</td><td class="itt-num">—</td></tr>';
+    }
+    var per = (p.tahunMulai && p.bulanMulai && p.tahunAkhir && p.bulanAkhir)
+      ? NAMA_BULAN[p.bulanMulai - 1] + ' ' + p.tahunMulai + ' sampai ' + NAMA_BULAN[p.bulanAkhir - 1] + ' ' + p.tahunAkhir
+      : 'periode program belum diatur, semua data PJUM program ini dihitung';
+    var cat = pg ? 'Pengeluaran dihitung dari data PJUM program ini, ' + per + ' (' + pg.n + ' baris). Saldo = Budget dikurangi Pengeluaran.' : 'Data PJUM belum tersedia.';
+    pane.innerHTML = h + '</tbody></table></div><div class="itt-meta" style="padding:10px 14px">' + cat + '</div></div>';
   }
 
   /* ── Kirim, lalu pasang hasilnya langsung ke data di layar (tanpa memuat ulang dari server) ── */
