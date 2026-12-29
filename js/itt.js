@@ -96,7 +96,9 @@
       '.itt-info{margin:0 0 12px;padding:9px 13px;border-radius:9px;font-size:12.5px;background:var(--yellow-lt);color:var(--yellow-text);}',
       '.itt-act button{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-right:4px;}',
       '.itt-act button.hapus{color:#991B1B;border-color:#FCA5A5;}',
-      '.itt-sub{font-size:13px;font-weight:800;margin:18px 0 8px;}'
+      '.itt-sub{font-size:13px;font-weight:800;margin:18px 0 8px;}',
+      '#itt-pane-form .chart-card{overflow:visible;}',
+      '#itt-pane-form .chart-card:first-child{position:relative;z-index:5;}'
     ].join('');
     document.head.appendChild(st);
   }
