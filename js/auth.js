@@ -412,6 +412,12 @@ function injectLoginUI() {
     '#yai-login-contact a.wa svg{fill:#5CC3D2;}',
     '#yai-login-contact a.ml svg{fill:none;stroke:#5CC3D2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}',
     '@media (max-width:900px){#yai-login-overlay{display:block;padding:0;}#yai-login-hero{padding:56px 22px 8px;}#yai-login-card{margin:22px auto 90px;width:calc(100% - 32px);}}',
+    '.lgh-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,208,220,.3);background:rgba(255,255,255,.05);font-size:12px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:#7FD0DC;}',
+    '.lgh-more>summary::-webkit-details-marker{display:none;}',
+    '.lgh-more>summary::after{content:"\\25BE";font-size:14px;transition:transform .2s;}',
+    '.lgh-more[open]>summary::after{transform:rotate(180deg);}',
+    '.lgh-more[open]>summary{margin-bottom:12px;}',
+    '@media (max-width:900px){.lgh-tiles{display:none;}}',
     '@media (max-width:560px){.lgh-tiles{grid-template-columns:1fr;}}',
     '@media (max-width:480px){#yai-login-card{padding:30px 22px;}#yai-login-bg .lgw1{height:100px}#yai-login-bg .lgw2{height:80px}#yai-login-bg .lgw3{height:60px}}',
     '@media (prefers-reduced-motion:reduce){#yai-login-hero .lgh-in>*,#yai-login-bg *,#yai-login-card,#yai-login-card::before,#yai-login-card>*,#yai-login-logo .logo-circle,#yai-login-logo .logo-circle svg,#yai-login-btn::after{animation:none!important}}',
@@ -440,16 +446,16 @@ function injectLoginUI() {
     '<div class="lgt"><span class="lgti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><div><b>Cakupan Wilayah</b><small>Sebaran dari kabupaten sampai desa</small></div></div>',
     '<div class="lgt"><span class="lgti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span><div><b>Pusat Laporan</b><small>Rekap yang siap diunduh</small></div></div>',
     '    </div>',
+    '    <details class="lgh-more" id="lghMore"><summary>Tentang data</summary>',
     '    <div class="lgh-box">',
-    '      <h3>Tentang data</h3>',
     '      <ol>',
     '        <li><span>Data berasal dari berkas PJUM dan Benef yang diunggah staf lewat aplikasi Uploader, lalu dirangkum otomatis di dashboard.</span></li>',
     '        <li><span>Halaman Monitoring Program menampilkan target, capaian, dan budget tiap program. Pengeluaran dan saldo dihitung dari laporan PJUM selama masa program.</span></li>',
     '        <li><span>Setiap pengguna hanya melihat program sesuai haknya.</span></li>',
-    '        <li><span>Pakai tombol Filter di tiap halaman untuk mempersempit data sesuai kebutuhan.</span></li>',
     '        <li><span>Data ini bersifat internal. Jaga kerahasiaan akun dan jangan bagikan sandi.</span></li>',
     '      </ol>',
     '    </div>',
+    '    </details>',
     '  </div>',
     '</section>',
     '<div id="yai-login-card">',
@@ -511,6 +517,8 @@ function injectLoginUI() {
     '</div>'
   ].join('\n');
   document.body.appendChild(overlay);
+  var lghMore = document.getElementById('lghMore');
+  if (lghMore && window.matchMedia && window.matchMedia('(min-width:901px)').matches) lghMore.open = true;
   ensureAuthExtraStyles();
 }
 
