@@ -179,7 +179,8 @@ function renderBenefStats() {
   var progS = {}; d.forEach(function(r){if(r[B.proyek]) progS[r[B.proyek]]=1;});
 
   setCard('bstat-total', uniq.toLocaleString(), total.toLocaleString('id-ID')+' total records');
-  setCard('bstat-lp',    gL.toLocaleString()+' / '+gP.toLocaleString(), (uniq?(gP/uniq*100).toFixed(1):0)+'% perempuan');
+  setCard('bstat-l', gL.toLocaleString(), (uniq?(gL/uniq*100).toFixed(1):0)+'% laki-laki');
+  setCard('bstat-p', gP.toLocaleString(), (uniq?(gP/uniq*100).toFixed(1):0)+'% perempuan');
   setCard('bstat-desa',  Object.keys(desaS).length.toLocaleString(), 'desa/kelurahan tercakup');
   setCard('bstat-prog',  Object.keys(progS).length.toLocaleString(), 'program aktif');
 }
