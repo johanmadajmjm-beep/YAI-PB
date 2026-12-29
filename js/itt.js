@@ -279,10 +279,12 @@
       } else if (!pakaiIO) { kunciIO = kIO; }
       var barisOP = kOP !== kunciOP;
       if (barisOP) {
-        h += '<td class="grp" rowspan="' + span(i, function(x) { return x.kodeOC + '|' + x.kodeIO + '|' + x.kodeOP; }) + '"><span class="itt-kode">' + esc(r.kodeOP) + '</span>' + esc(r.output) + '</td>';
+        h += '<td class="grp" rowspan="' + span(i, function(x) { return x.kodeOC + '|' + x.kodeIO + '|' + x.kodeOP; }) + '">' +
+          (r.kodeOP ? '<span class="itt-kode">' + esc(r.kodeOP) + '</span>' + esc(r.output) : '<span class="itt-meta">—</span>') + '</td>';
         kunciOP = kOP;
       }
-      h += '<td class="ind"><span class="itt-kode">' + esc(r.kodeInd) + '</span>' + esc(r.indikator) + '<div class="itt-meta">' + esc(r.jenis) + '</div></td>';
+      h += '<td class="ind">' + (r.kodeInd ? '<span class="itt-kode">' + esc(r.kodeInd) + '</span>' : '') + esc(r.indikator) +
+        '<div class="itt-meta">' + (r.kodeOP ? 'Output' : r.kodeIO ? 'IO' : 'Outcome') + ' · ' + esc(r.jenis) + '</div></td>';
       h += '<td>' + esc(r.tahun) + '</td><td class="itt-num">' + fmt(r.target) + '</td>';
       c.bln.forEach(function(k) {
         var v = r.raw[k];
@@ -293,7 +295,7 @@
       h += '<td class="itt-num" data-c="pct">' + htmlPersen(c) + '</td>';
       if (barisOP) {
         var n = span(i, function(x) { return x.kodeOC + '|' + x.kodeIO + '|' + x.kodeOP; });
-        h += '<td class="grp itt-num" rowspan="' + n + '">' + rp(total[r.kodeOP.toLowerCase()]) + '</td>';
+        h += '<td class="grp itt-num" rowspan="' + n + '">' + (r.kodeOP ? rp(total[r.kodeOP.toLowerCase()]) : '<span class="itt-meta">—</span>') + '</td>';
       }
       h += '<td>';
       [0, 1, 2, 3].forEach(function(q) {
@@ -442,7 +444,7 @@
     if (!p || !p.rows.length) { el.innerHTML = '<div class="itt-kosong">Belum ada indikator untuk program ini.</div>'; return; }
     var h = '<div class="tbl-scroll" style="max-height:none"><table class="data-table"><thead><tr><th>Outcome</th><th>IO</th><th>Output</th><th>Indikator</th><th>Tahun</th><th>Target</th><th>Aksi</th></tr></thead><tbody>';
     p.rows.forEach(function(r) {
-      h += '<tr><td>' + esc(r.kodeOC) + '</td><td>' + esc(r.kodeIO || '—') + '</td><td>' + esc(r.kodeOP) + '</td><td>' + esc(r.kodeInd + ' ' + r.indikator) + '</td><td>' + esc(r.tahun) + '</td><td class="itt-num">' + fmt(r.target) +
+      h += '<tr><td>' + esc(r.kodeOC) + '</td><td>' + esc(r.kodeIO || '—') + '</td><td>' + esc(r.kodeOP || '—') + '</td><td>' + esc((r.kodeInd ? r.kodeInd + ' ' : '') + r.indikator) + '</td><td>' + esc(r.tahun) + '</td><td class="itt-num">' + fmt(r.target) +
         '</td><td class="itt-act"><button type="button" data-itt-ubah="' + esc(r.id) + '">Ubah</button><button type="button" class="hapus" data-itt-hapus="' + esc(r.id) + '">Hapus</button></td></tr>';
     });
     el.innerHTML = h + '</tbody></table></div>';
@@ -495,7 +497,7 @@
   function isiOutput(pilih) {
     var p = progByName($('bf-prog').value), sudah = {}, o = '';
     (p ? p.rows : []).forEach(function(r) {
-      if (sudah[r.kodeOP.toLowerCase()]) return;
+      if (!r.kodeOP || sudah[r.kodeOP.toLowerCase()]) return;
       sudah[r.kodeOP.toLowerCase()] = 1;
       o += '<option value="' + esc(r.kodeOP) + '">' + esc(r.kodeOP + ' — ' + r.output) + '</option>';
     });
