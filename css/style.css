@@ -1082,5 +1082,5 @@ html[data-theme="dark"] .notif-panel { box-shadow: 0 12px 40px rgba(0,0,0,.55); 
   .stat-grid.g4.kpi-satu .stat-icon-wrap, .stat-grid.g4.kpi-satu .stat-sub { display: none; }
   .stat-grid.g4.kpi-satu .stat-body { width: 100%; min-width: 0; }
   .stat-grid.g4.kpi-satu .stat-label { font-size: 8.5px; letter-spacing: 0; white-space: normal; line-height: 1.2; min-height: 20px; margin-bottom: 4px; }
-  .stat-grid.g4.kpi-satu .stat-value { font-size: 14px; letter-spacing: -.5px; margin-bottom: 0; }
+  .stat-grid.g4.kpi-satu .stat-value { font-size: 12.5px; letter-spacing: -.6px; margin-bottom: 0; }
 }
