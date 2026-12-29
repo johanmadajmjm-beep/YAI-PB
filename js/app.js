@@ -35,6 +35,7 @@ function navigate(page) {
     dashboard:   'Beranda',
     beneficiary: 'Data Beneficiary',
     pjum:        'Data PJUM',
+    itt:         'ITT',
     wilayah:     'Cakupan Wilayah',
     analitik:    'Analisis Data',
     laporan:     'Pusat Laporan',
@@ -44,6 +45,7 @@ function navigate(page) {
   var titleEl = document.getElementById('topbar-title');
   if (titleEl) titleEl.textContent = titles[page] || page;
   if (page === 'pengaturan' && typeof window.bukaPengaturan === 'function') window.bukaPengaturan();
+  if (page === 'itt' && typeof window.bukaITT === 'function') window.bukaITT();
 
   if (APP.loaded) {
     if (page === 'laporan')  buildLaporanPage();
