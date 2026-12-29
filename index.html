@@ -8,7 +8,7 @@
 <title>YAI — Executive Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <script>try{if(localStorage.getItem('yai-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
-<link rel="stylesheet" href="css/style.css?v=20261229k2"/>
+<link rel="stylesheet" href="css/style.css?v=20261229k3"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -293,24 +293,24 @@
         </div>
       </div>
       <!-- KPI -->
-      <div class="stat-grid g4">
+      <div class="stat-grid g4 kpi-satu">
         <div class="stat-card sc-orange" id="bstat-total">
           <div class="stat-icon-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
           <div class="stat-body"><div class="stat-label">Beneficiary Unik</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
         </div>
-        <div class="stat-card sc-blue" id="bstat-lp">
+        <div class="stat-card sc-blue" id="bstat-l">
           <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><path d="M3 6l9-3 9 3"/><path d="M3 18l9-3 9 3"/></svg></div>
-          <div class="stat-body"><div class="stat-label">Laki-laki / Perempuan</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
+          <div class="stat-body"><div class="stat-label">Laki-laki</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
+        </div>
+        <div class="stat-card sc-purple" id="bstat-p">
+          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><path d="M3 6l9-3 9 3"/><path d="M3 18l9-3 9 3"/></svg></div>
+          <div class="stat-body"><div class="stat-label">Perempuan</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
         </div>
         <div class="stat-card sc-green" id="bstat-desa">
           <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
           <div class="stat-body"><div class="stat-label">Desa Terjangkau</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
         </div>
-        <div class="stat-card sc-purple" id="bstat-prog">
-          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
-          <div class="stat-body"><div class="stat-label">Program Aktif</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
         </div>
-      </div>
       <!-- Row 1: trend + gender donut -->
       <div class="chart-grid g-7-3">
         <div class="chart-card">
@@ -417,22 +417,10 @@
           <button class="btn-export" title="Export PDF" onclick="exportPjumPDF()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg></button>
         </div>
       </div>
-      <div class="stat-grid g7">
+      <div class="stat-grid g4 kpi-satu">
         <div class="stat-card sc-purple" id="pstat-total">
           <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
           <div class="stat-body"><div class="stat-label">Total Biaya</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
-        </div>
-        <div class="stat-card sc-orange" id="pstat-trx">
-          <div class="stat-icon-wrap">📋</div>
-          <div class="stat-body"><div class="stat-label">Jumlah Transaksi</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
-        </div>
-        <div class="stat-card sc-blue" id="pstat-prog">
-          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
-          <div class="stat-body"><div class="stat-label">Program Aktif</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
-        </div>
-        <div class="stat-card sc-green" id="pstat-staf">
-          <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
-          <div class="stat-body"><div class="stat-label">Staf Terlibat</div><div class="stat-value">—</div><div class="stat-sub">—</div></div>
         </div>
         <div class="stat-card sc-blue" id="pkel-staf">
           <div class="stat-icon-wrap">👥</div>
@@ -538,7 +526,7 @@
         </div>
       </div>
       <!-- KPI -->
-      <div class="stat-grid g6">
+      <div class="stat-grid g4 kpi-satu">
         <div class="stat-card sc-orange">
           <div class="stat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
           <div class="stat-body"><div class="stat-label">Kabupaten</div><div class="stat-value" id="wstat-kab">—</div></div>
@@ -555,15 +543,7 @@
           <div class="stat-icon-wrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6"/><path d="M9 5h6"/><path d="M5 22V12l7-4 7 4v10"/><path d="M5 22h14"/><path d="M10 22v-5a2 2 0 0 1 4 0v5"/></svg></div>
           <div class="stat-body"><div class="stat-label">Paroki</div><div class="stat-value" id="wstat-paroki">—</div></div>
         </div>
-        <div class="stat-card sc-yellow">
-          <div class="stat-icon-wrap"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="7" x2="9" y2="7.01"/><line x1="15" y1="7" x2="15" y2="7.01"/><line x1="9" y1="11" x2="9" y2="11.01"/><line x1="15" y1="11" x2="15" y2="11.01"/><path d="M10 22v-4a2 2 0 0 1 4 0v4"/></svg></div>
-          <div class="stat-body"><div class="stat-label">Instansi</div><div class="stat-value" id="wstat-instansi">—</div></div>
         </div>
-        <div class="stat-card sc-purple">
-          <div class="stat-icon-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <div class="stat-body"><div class="stat-label">Total Benef</div><div class="stat-value" id="wstat-tot">—</div></div>
-        </div>
-      </div>
       <!-- Row 1: 3 chart wilayah -->
       <div class="chart-grid g3">
         <div class="chart-card">
@@ -981,7 +961,7 @@
 <script src="js/itt.js?v=20261229c1"></script>
 <script src="js/app.js?v=20261226a1"></script>
 <script src="js/dashboard.js?v=20261225p1"></script>
-<script src="js/benef.js?v=20261215b1"></script>
+<script src="js/benef.js?v=20261229m1"></script>
 <script src="js/pjum.js?v=20261225k5"></script>
 <script src="js/pages.js?v=20261226n1"></script>
 <script src="js/tabs.js?v=20261226a1"></script>
