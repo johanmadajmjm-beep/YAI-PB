@@ -284,6 +284,9 @@ async function fetchRawData(force) {
   }
   if (d && d.error) throw new Error(d.error);
 
+  /* ITT + Budget ikut dalam respons dbData (hak akses per program sudah diterapkan server); dipakai halaman Monitoring Program */
+  window._ittAwal = (d && d.itt && d.itt.ok && d.ittDaftar && d.ittDaftar.ok) ? { daftar: d.ittDaftar, baca: d.itt, at: Date.now() } : null;
+
   /* ── Sanitize & normalize PJUM ── */
   /* buang baris judul kolom yang nyasar di tengah data (Proyek = "Proyek") */
   var pjum = (d.pjum || []).filter(function(row) {
