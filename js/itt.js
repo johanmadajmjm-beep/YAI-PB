@@ -68,6 +68,7 @@
       '.itt-blok .table-header{flex-wrap:wrap;gap:8px;}',
       '.itt-meta{font-size:11.5px;color:var(--text3);}',
       '.itt-neg{color:#C0392B;font-weight:700;}',
+      '.itt-tot td{font-weight:800;border-top:2px solid var(--line);background:var(--bg2,#F6F4EF);}',
       '.itt-sum td{background:#FFF7E0;color:#8A5A00;font-size:12px;}',
       '.itt-tbl{min-width:760px;}',
       '.itt-tbl th,.itt-tbl td{vertical-align:top;font-size:12px;}',
@@ -404,6 +405,10 @@
         h += '<tr class="itt-sum"><td colspan="4">Belum dirinci: kode PJUM ' + esc(r.kode) + ' cocok dengan lebih dari satu baris budget (' + esc(r.t) + ')</td><td class="itt-num">—</td><td class="itt-num">' + rp(r.total) + '</td><td class="itt-num">—</td></tr>';
       });
       if (pg.tak.n) h += '<tr class="itt-sum"><td colspan="4">Tidak terpetakan ke budget: ' + pg.tak.n + ' baris PJUM (kode kosong atau tidak cocok)</td><td class="itt-num">—</td><td class="itt-num">' + rp(pg.tak.total) + '</td><td class="itt-num">—</td></tr>';
+    }
+    if (p.bud.length) {
+      var tp = pg ? pg.total : null, ts = tp == null ? null : jml - tp;
+      h += '<tr class="itt-tot"><td colspan="4">Total</td><td class="itt-num">' + rp(jml) + '</td><td class="itt-num">' + rp(tp) + '</td><td class="itt-num' + (ts != null && ts < 0 ? ' itt-neg' : '') + '">' + rp(ts) + '</td></tr>';
     }
     var per = (p.tahunMulai && p.bulanMulai && p.tahunAkhir && p.bulanAkhir)
       ? NAMA_BULAN[p.bulanMulai - 1] + ' ' + p.tahunMulai + ' sampai ' + NAMA_BULAN[p.bulanAkhir - 1] + ' ' + p.tahunAkhir
