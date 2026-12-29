@@ -1073,3 +1073,14 @@ html[data-theme="dark"] .notif-panel { box-shadow: 0 12px 40px rgba(0,0,0,.55); 
 .exp-item small { font-size: 10.5px; font-weight: 600; color: var(--text3); }
 .exp-item:hover { background: var(--orange-lt); color: var(--orange-text); }
 .page[data-tabs-ready] .export-bar, .page[data-tabs-ready] .filter-bar .btn-export { display: none; }
+
+
+/* Dashboard di HP: empat kartu KPI dalam satu baris */
+@media (max-width: 600px) {
+  .stat-grid.g4.kpi-satu { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .stat-grid.g4.kpi-satu .stat-card { flex-direction: column; align-items: center; text-align: center; gap: 0; padding: 10px 4px 9px; }
+  .stat-grid.g4.kpi-satu .stat-icon-wrap, .stat-grid.g4.kpi-satu .stat-sub { display: none; }
+  .stat-grid.g4.kpi-satu .stat-body { width: 100%; min-width: 0; }
+  .stat-grid.g4.kpi-satu .stat-label { font-size: 8.5px; letter-spacing: 0; white-space: normal; line-height: 1.2; min-height: 20px; margin-bottom: 4px; }
+  .stat-grid.g4.kpi-satu .stat-value { font-size: 14px; letter-spacing: -.5px; margin-bottom: 0; }
+}
