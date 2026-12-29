@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════
    itt.js — Halaman ITT (Indicator Tracking Table)
-   Tiga tab: ITT, Budget, Form (sub-tab ITT dan Budget).
+   Dua tab: ITT dan Budget.
    Hak akses ditentukan server (admin, finance, koordinator = lihat+ubah;
    staf = lihat saja). Halaman ini hanya menampilkan dan mengirim data.
 ═══════════════════════════════════════════════════════════════ */
@@ -12,7 +12,6 @@
   var CACHE_KEY = 'yai_itt_v1', CACHE_UMUR = 24 * 60 * 60 * 1000, SEGAR = 20000;
   var NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var JENIS = [['jumlah', 'Jumlah'], ['kumulatif', 'Kumulatif'], ['persentase', 'Persentase'], ['rata-rata', 'Rata-rata']];
-  var _ubahItt = null, _ubahBud = null;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
@@ -256,7 +255,7 @@
     contoh.forEach(function(k) { h += '<th class="itt-m itt-num">' + NAMA_BULAN[parseInt(k.slice(5), 10) - 1] + '</th>'; });
     h += '<th>K1</th><th>K2</th><th>K3</th><th>K4</th><th>Tahun ini</th><th>%</th><th>Budget</th><th>Komentar kuartal</th></tr></thead><tbody>';
     if (!rows.length) {
-      h += '<tr><td colspan="12" class="itt-kosong">Belum ada indikator. Tambahkan lewat tab Form.</td></tr>';
+      h += '<tr><td colspan="12" class="itt-kosong">Belum ada indikator.</td></tr>';
     }
     var kunciOC = '', kunciIO = '', kunciOP = '';
     function span(i, f) {
@@ -341,194 +340,14 @@
     var h = htmlProgTabs(list, p.program, 'bud') +
       '<div class="table-card itt-blok"><div class="table-header"><h3>' + esc(p.program) + '</h3>' +
       '<span class="itt-meta">Total ' + rp(jml) + '</span><span class="tbl-count">' + p.bud.length + ' baris</span></div>' +
-      '<div class="tbl-scroll" style="max-height:none"><table class="data-table"><thead><tr><th>Output</th><th>Aktivitas</th><th>Budgetline</th><th>Item budget</th><th class="itt-num">Budget</th>' +
-      (p.edit ? '<th>Aksi</th>' : '') + '</tr></thead><tbody>';
-    if (!p.bud.length) h += '<tr><td colspan="6" class="itt-kosong">Belum ada budget.' + (p.edit ? ' Tambahkan lewat tab Form, sub-tab Budget.' : '') + '</td></tr>';
+      '<div class="tbl-scroll" style="max-height:none"><table class="data-table"><thead><tr><th>Output</th><th>Aktivitas</th><th>Budgetline</th><th>Item budget</th><th class="itt-num">Budget</th></tr></thead><tbody>';
+    if (!p.bud.length) h += '<tr><td colspan="5" class="itt-kosong">Belum ada budget.</td></tr>';
     p.bud.forEach(function(b) {
       h += '<tr><td><span class="itt-kode">' + esc(b.kodeOP) + '</span></td><td><span class="itt-kode">' + esc(b.kodeAkt) + '</span>' + esc(b.aktivitas) +
         '</td><td>' + esc(b.kodeBL) + '</td><td>' + esc(b.item) + '</td><td class="itt-num">' + rp(b.budget) + '</td>' +
-        (p.edit ? '<td class="itt-act"><button type="button" data-bud-ubah="' + esc(b.id) + '" data-prog="' + esc(p.program) + '">Ubah</button><button type="button" class="hapus" data-bud-hapus="' + esc(b.id) + '" data-prog="' + esc(p.program) + '">Hapus</button></td>' : '') + '</tr>';
+        '</tr>';
     });
     pane.innerHTML = h + '</tbody></table></div></div>';
-  }
-
-  /* ── Tab Form ── */
-  function opsiBulan(sel) {
-    return NAMA_BULAN.map(function(n, i) { return '<option value="' + (i + 1) + '"' + (sel === i + 1 ? ' selected' : '') + '>' + n + '</option>'; }).join('');
-  }
-  function opsiTahun(dari, sampai, sel) {
-    var o = '';
-    for (var y = dari; y <= sampai; y++) o += '<option value="' + y + '"' + (sel === y ? ' selected' : '') + '>' + y + '</option>';
-    return o;
-  }
-  function programForm() {
-    var dft = S.daftar || { program: [], programBaru: [] };
-    return dft.program.filter(function(p) { return p.edit; }).map(function(p) { return p.program; }).concat(dft.programBaru)
-      .sort(function(a, b) { return a.localeCompare(b, 'id'); });
-  }
-  function gambarForm() {
-    var pane = $('itt-pane-form');
-    var bisa = programForm();
-    if (!bisa.length) { pane.innerHTML = '<div class="itt-kosong">Anda tidak punya program yang bisa diubah.</div>'; return; }
-    if (bisa.indexOf(S.formProg) < 0) S.formProg = bisa[0];
-    var h = '<div class="itt-ptabs" role="tablist"><button type="button" data-fsub="itt"' + (S.sub === 'itt' ? ' class="on"' : '') + '>ITT</button>' +
-      '<button type="button" data-fsub="budget"' + (S.sub === 'budget' ? ' class="on"' : '') + '>Budget</button></div>';
-    pane.innerHTML = h + '<div id="itt-sub-isi"></div>';
-    if (S.sub === 'budget') gambarFormBudget(bisa); else gambarFormITT(bisa);
-  }
-  function opsiProgram(bisa, sel) {
-    return bisa.map(function(n) { return '<option' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
-  }
-  function gambarFormITT(bisa) {
-    var dft = S.daftar || { pilihan: { staf: [] } };
-    var th = new Date().getFullYear();
-    var stafOpt = ((dft.pilihan || {}).staf || []).map(function(n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
-    var h = '<div class="chart-card"><div class="itt-form"><div class="fg"><label>Program</label><select id="ff-prog">' + opsiProgram(bisa, S.formProg) + '</select></div></div>' +
-      '<div class="chart-title">1. Pengaturan program</div>' +
-      '<div class="chart-sub">Lengkapi semuanya lalu simpan. Staf yang dipilih akan melihat ITT dan budget program ini. Bagian 2 terbuka setelah ini tersimpan.</div>' +
-      '<div class="itt-form">' +
-      '<div class="fg"><label>Tahun mulai</label><select id="ff-thm"></select></div>' +
-      '<div class="fg"><label>Bulan mulai</label><select id="ff-bulan">' + opsiBulan(1) + '</select></div>' +
-      '<div class="fg"><label>Tahun berakhir</label><select id="ff-tha"></select></div>' +
-      '<div class="fg"><label>Bulan berakhir</label><select id="ff-bla">' + opsiBulan(12) + '</select></div>' +
-      '<div class="fg"><label>Koordinator</label><select id="ff-koor">' + stafOpt + '</select></div>' +
-      '<div class="fg"><label>Finance</label><select id="ff-fin">' + stafOpt + '</select></div>' +
-      '<div class="fg"><label>Staf</label><select id="ff-staf">' + stafOpt + '</select></div></div>' +
-      '<button class="btn-filter primary" type="button" id="ff-simpan-prog">Simpan pengaturan program</button></div>' +
-      '<div class="chart-card" style="margin-top:14px" id="fi-kartu"><div class="chart-title" id="fi-judul">2. Indikator</div>' +
-      '<div class="chart-sub">Satu baris = satu indikator untuk satu tahun. Kosongkan kode dan nama IO bila program tidak memakai IO.</div>' +
-      '<div id="fi-info"></div><div id="fi-isi">' +
-      '<div class="itt-form">' +
-      '<div class="pasang"><div class="fg"><label>Kode outcome</label><input id="fi-koc" maxlength="40"></div><div class="fg"><label>Outcome</label><input id="fi-oc" maxlength="600"></div></div>' +
-      '<div class="pasang"><div class="fg"><label>Kode IO</label><input id="fi-kio" maxlength="40"></div><div class="fg"><label>IO (opsional)</label><input id="fi-io" maxlength="600"></div></div>' +
-      '<div class="pasang"><div class="fg"><label>Kode output</label><input id="fi-kop" maxlength="40"></div><div class="fg"><label>Output</label><input id="fi-op" maxlength="600"></div></div>' +
-      '<div class="pasang"><div class="fg"><label>Kode indikator</label><input id="fi-kind" maxlength="40"></div><div class="fg"><label>Indikator</label><input id="fi-ind" maxlength="600"></div></div>' +
-      '<div class="fg"><label>Jenis hitungan</label><select id="fi-jenis">' + JENIS.map(function(j) { return '<option value="' + j[0] + '">' + j[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div class="fg"><label>Tahun</label><select id="fi-tahun"><option>' + th + '</option></select></div>' +
-      '<div class="fg"><label>Target</label><input id="fi-target" type="text" inputmode="decimal"></div></div>' +
-      '<button class="btn-filter primary" type="button" id="fi-simpan">Simpan indikator</button> ' +
-      '<button class="btn-filter secondary" type="button" id="fi-batal" style="display:none">Batal ubah</button>' +
-      '<div class="itt-sub">Indikator terdaftar</div><div id="fi-daftar"></div></div></div>';
-    $('itt-sub-isi').innerHTML = h;
-    ['ff-koor', 'ff-fin', 'ff-staf'].forEach(function(id) { window.msInit(id); });
-    $('ff-prog').addEventListener('change', function() { S.formProg = $('ff-prog').value; _ubahItt = null; isiPengaturan(); daftarIndikator(); });
-    isiPengaturan();
-    daftarIndikator();
-  }
-  function setMulti(id, arr) {
-    var el = $(id);
-    for (var i = 0; i < el.options.length; i++) el.options[i].selected = arr.indexOf(el.options[i].value) >= 0;
-    window.msSync(id);
-  }
-  function isiPengaturan() {
-    var p = progByName($('ff-prog').value), th = new Date().getFullYear();
-    var dari = Math.min(th - 2, p && p.tahunMulai ? p.tahunMulai : th), sampai = Math.max(th + 8, p && p.tahunAkhir ? p.tahunAkhir : th);
-    $('ff-thm').innerHTML = opsiTahun(dari, sampai, p && p.tahunMulai ? p.tahunMulai : th);
-    $('ff-tha').innerHTML = opsiTahun(dari, sampai, p && p.tahunAkhir ? p.tahunAkhir : th);
-    $('ff-bulan').innerHTML = opsiBulan(p ? p.bulanMulai : 1);
-    $('ff-bla').innerHTML = opsiBulan(p && p.bulanAkhir ? p.bulanAkhir : 12);
-    setMulti('ff-koor', p ? p.koordinator || [] : []);
-    setMulti('ff-fin', p ? p.finance || [] : []);
-    setMulti('ff-staf', p ? p.staf || [] : []);
-  }
-  function kunciIndikator(p) {
-    var ok = lengkap(p), kartu = $('fi-isi'), info = $('fi-info');
-    kartu.classList.toggle('itt-kunci', !ok);
-    [].forEach.call(kartu.querySelectorAll('input,select,button'), function(el) { el.disabled = !ok; });
-    info.innerHTML = ok ? '' : '<div class="itt-info">Lengkapi dan simpan 1. Pengaturan program (tahun dan bulan mulai, tahun dan bulan berakhir, koordinator, finance, dan staf) agar bagian ini terbuka.</div>';
-    if (ok) $('fi-tahun').innerHTML = opsiTahun(p.tahunMulai, p.tahunAkhir, p.tahunMulai);
-  }
-  function daftarIndikator() {
-    var p = progByName($('ff-prog').value), el = $('fi-daftar');
-    kunciIndikator(p);
-    if (!p || !p.rows.length) { el.innerHTML = '<div class="itt-kosong">Belum ada indikator untuk program ini.</div>'; return; }
-    var h = '<div class="tbl-scroll" style="max-height:none"><table class="data-table"><thead><tr><th>Outcome</th><th>IO</th><th>Output</th><th>Indikator</th><th>Tahun</th><th>Target</th><th>Aksi</th></tr></thead><tbody>';
-    p.rows.forEach(function(r) {
-      h += '<tr><td>' + esc(r.kodeOC) + '</td><td>' + esc(r.kodeIO || '—') + '</td><td>' + esc(r.kodeOP || '—') + '</td><td>' + esc((r.kodeInd ? r.kodeInd + ' ' : '') + r.indikator) + '</td><td>' + esc(r.tahun) + '</td><td class="itt-num">' + fmt(r.target) +
-        '</td><td class="itt-act"><button type="button" data-itt-ubah="' + esc(r.id) + '">Ubah</button><button type="button" class="hapus" data-itt-hapus="' + esc(r.id) + '">Hapus</button></td></tr>';
-    });
-    el.innerHTML = h + '</tbody></table></div>';
-  }
-  function simpanProgram() {
-    kirim({ action: 'dbIttProgramSimpan', program: $('ff-prog').value, tahunMulai: $('ff-thm').value, bulanMulai: $('ff-bulan').value,
-            tahunAkhir: $('ff-tha').value, bulanAkhir: $('ff-bla').value,
-            koordinator: window.vs('ff-koor'), finance: window.vs('ff-fin'), staf: window.vs('ff-staf') }, 'Pengaturan program disimpan.');
-  }
-  function simpanIndikator(sinkron) {
-    var item = { id: _ubahItt ? _ubahItt.id : '', kodeOC: $('fi-koc').value, outcome: $('fi-oc').value, kodeIO: $('fi-kio').value, io: $('fi-io').value,
-                 kodeOP: $('fi-kop').value, output: $('fi-op').value, kodeInd: $('fi-kind').value, indikator: $('fi-ind').value,
-                 jenis: $('fi-jenis').value, tahun: $('fi-tahun').value, target: $('fi-target').value };
-    var body = { action: 'dbIttSimpan', program: $('ff-prog').value, item: item };
-    if (sinkron === true) body.sinkron = true;
-    kirim(body, 'Indikator disimpan.', function(res) {
-      if (res.perluSinkron && window.confirm(res.error + '\n\nSamakan nama di semua baris dengan kode ini?')) { simpanIndikator(true); return true; }
-      return false;
-    });
-  }
-  function ubahItt(id) {
-    var p = progByName($('ff-prog').value), r = p && p.rows.filter(function(x) { return x.id === id; })[0];
-    if (!r) return;
-    _ubahItt = r;
-    $('fi-koc').value = r.kodeOC; $('fi-oc').value = r.outcome; $('fi-kio').value = r.kodeIO; $('fi-io').value = r.io;
-    $('fi-kop').value = r.kodeOP; $('fi-op').value = r.output; $('fi-kind').value = r.kodeInd; $('fi-ind').value = r.indikator;
-    $('fi-jenis').value = r.jenis; $('fi-tahun').value = r.tahun; $('fi-target').value = r.target == null ? '' : r.target;
-    $('fi-judul').textContent = '2. Indikator (mengubah ' + r.kodeInd + ')';
-    $('fi-batal').style.display = '';
-    $('fi-judul').scrollIntoView({ block: 'start' });
-  }
-
-  /* Sub-tab Budget pada tab Form */
-  function gambarFormBudget(bisa) {
-    var h = '<div class="chart-card"><div class="chart-title" id="bf-judul">Tambah budget</div>' +
-      '<div class="chart-sub">Budget terhubung ke output yang sudah didaftarkan di sub-tab ITT.</div><div class="itt-form">' +
-      '<div class="fg"><label>Program</label><select id="bf-prog">' + opsiProgram(bisa, S.formProg) + '</select></div>' +
-      '<div class="fg"><label>Output</label><select id="bf-op"></select></div>' +
-      '<div class="pasang"><div class="fg"><label>Kode aktivitas</label><input id="bf-kakt" type="text" maxlength="40"></div><div class="fg"><label>Aktivitas</label><input id="bf-akt" type="text" maxlength="600"></div></div>' +
-      '<div class="pasang"><div class="fg"><label>Kode budgetline</label><input id="bf-kbl" type="text" maxlength="60"></div><div class="fg"><label>Item budget</label><input id="bf-item" type="text" maxlength="600"></div></div>' +
-      '<div class="fg"><label>Budget (Rp)</label><input id="bf-rp" type="text" inputmode="numeric"></div></div>' +
-      '<button class="btn-filter primary" type="button" id="bf-simpan">Simpan budget</button> ' +
-      '<button class="btn-filter secondary" type="button" id="bf-batal" style="display:none">Batal ubah</button>' +
-      '<div class="itt-sub">Budget terdaftar</div><div id="bf-daftar"></div></div>';
-    $('itt-sub-isi').innerHTML = h;
-    $('bf-prog').addEventListener('change', function() { S.formProg = $('bf-prog').value; _ubahBud = null; isiOutput(); daftarBudget(); });
-    isiOutput();
-    daftarBudget();
-  }
-  function isiOutput(pilih) {
-    var p = progByName($('bf-prog').value), sudah = {}, o = '';
-    (p ? p.rows : []).forEach(function(r) {
-      if (!r.kodeOP || sudah[r.kodeOP.toLowerCase()]) return;
-      sudah[r.kodeOP.toLowerCase()] = 1;
-      o += '<option value="' + esc(r.kodeOP) + '">' + esc(r.kodeOP + ' — ' + r.output) + '</option>';
-    });
-    $('bf-op').innerHTML = o || '<option value="">(daftarkan output di sub-tab ITT)</option>';
-    if (pilih) $('bf-op').value = pilih;
-  }
-  function daftarBudget() {
-    var p = progByName($('bf-prog').value), el = $('bf-daftar');
-    if (!p || !p.bud.length) { el.innerHTML = '<div class="itt-kosong">Belum ada budget untuk program ini.</div>'; return; }
-    var h = '<div class="tbl-scroll" style="max-height:none"><table class="data-table"><thead><tr><th>Output</th><th>Aktivitas</th><th>Budgetline</th><th>Item</th><th class="itt-num">Budget</th><th>Aksi</th></tr></thead><tbody>';
-    p.bud.forEach(function(b) {
-      h += '<tr><td>' + esc(b.kodeOP) + '</td><td>' + esc(b.kodeAkt + ' ' + b.aktivitas) + '</td><td>' + esc(b.kodeBL) + '</td><td>' + esc(b.item) + '</td><td class="itt-num">' + rp(b.budget) +
-        '</td><td class="itt-act"><button type="button" data-bud-ubah="' + esc(b.id) + '" data-prog="' + esc(p.program) + '">Ubah</button><button type="button" class="hapus" data-bud-hapus="' + esc(b.id) + '" data-prog="' + esc(p.program) + '">Hapus</button></td></tr>';
-    });
-    el.innerHTML = h + '</tbody></table></div>';
-  }
-  function simpanBudget() {
-    var b = { id: _ubahBud ? _ubahBud.id : '', kodeOP: $('bf-op').value, kodeAkt: $('bf-kakt').value, aktivitas: $('bf-akt').value, kodeBL: $('bf-kbl').value, item: $('bf-item').value, budget: $('bf-rp').value };
-    kirim({ action: 'dbBudgetSimpan', program: $('bf-prog').value, budget: b }, 'Budget disimpan.');
-  }
-  function ubahBud(prog, id) {
-    var p = progByName(prog), b = p && p.bud.filter(function(x) { return x.id === id; })[0];
-    if (!b) return;
-    S.tab = 'form'; S.sub = 'budget'; S.formProg = prog;
-    gambar();
-    _ubahBud = b;
-    isiOutput(b.kodeOP);
-    $('bf-kakt').value = b.kodeAkt; $('bf-akt').value = b.aktivitas; $('bf-kbl').value = b.kodeBL; $('bf-item').value = b.item; $('bf-rp').value = b.budget;
-    $('bf-judul').textContent = 'Ubah budget';
-    $('bf-batal').style.display = '';
-    $('bf-judul').scrollIntoView({ block: 'start' });
   }
 
   /* ── Kirim, lalu pasang hasilnya langsung ke data di layar (tanpa memuat ulang dari server) ── */
@@ -579,7 +398,6 @@
     panggil(body).then(function(res) {
       S.sibuk = false;
       if (res && res.ok) {
-        _ubahItt = null; _ubahBud = null;
         if (body.sinkron === true) { pesan(ok, 'ok'); return muat(); }
         terapkan(body, res);
         isiFilter();
@@ -610,25 +428,20 @@
   }
   function tampilkan() {
     var adaEdit = S.daftar.program.some(function(p) { return p.edit; }) || (S.daftar.programBaru || []).length > 0;
-    var tf = document.querySelector('#itt-tabs [data-itt="form"]');
-    if (tf) tf.style.display = adaEdit ? '' : 'none';
-    if (!adaEdit && S.tab === 'form') S.tab = 'itt';
     isiFilter();
     gambar();
   }
 
   /* ── Tampilan ── */
   function gambar() {
-    ['itt', 'budget', 'form'].forEach(function(k) {
+    ['itt', 'budget'].forEach(function(k) {
       var p = $('itt-pane-' + k);
       if (p) p.style.display = k === S.tab ? '' : 'none';
       var b = document.querySelector('#itt-tabs [data-itt="' + k + '"]');
       if (b) { b.classList.toggle('active', k === S.tab); b.setAttribute('aria-selected', k === S.tab ? 'true' : 'false'); }
     });
-    $('itt-filter').style.display = S.tab === 'form' ? 'none' : '';
     if (S.tab === 'itt') gambarITT();
-    else if (S.tab === 'budget') gambarBudget();
-    else gambarForm();
+    else gambarBudget();
   }
 
   function pasang() {
@@ -637,8 +450,7 @@
     gaya();
     $('itt-tabs').innerHTML = '<div class="tabs-list" role="tablist">' +
       '<button type="button" role="tab" class="tab-btn" data-itt="itt">ITT</button>' +
-      '<button type="button" role="tab" class="tab-btn" data-itt="budget">Budget</button>' +
-      '<button type="button" role="tab" class="tab-btn" data-itt="form">Form</button></div>';
+      '<button type="button" role="tab" class="tab-btn" data-itt="budget">Budget</button></div>';
     window.msInitAll(['itt-f-prog', 'itt-f-staf', 'itt-f-tahun']);
     $('itt-tabs').addEventListener('click', function(e) {
       var b = e.target.closest ? e.target.closest('button[data-itt]') : null;
@@ -654,20 +466,6 @@
       else if (t.hasAttribute('data-ptab')) {
         if (t.getAttribute('data-ptab') === 'itt') { S.progItt = t.getAttribute('data-p'); gambarITT(); }
         else { S.progBud = t.getAttribute('data-p'); gambarBudget(); }
-      }
-      else if (t.hasAttribute('data-fsub')) { S.sub = t.getAttribute('data-fsub'); _ubahItt = null; _ubahBud = null; gambarForm(); }
-      else if (t.id === 'ff-simpan-prog') simpanProgram();
-      else if (t.id === 'fi-simpan') simpanIndikator(false);
-      else if (t.id === 'fi-batal') { _ubahItt = null; gambarForm(); }
-      else if (t.id === 'bf-simpan') simpanBudget();
-      else if (t.id === 'bf-batal') { _ubahBud = null; gambarForm(); }
-      else if (t.hasAttribute('data-itt-ubah')) ubahItt(t.getAttribute('data-itt-ubah'));
-      else if (t.hasAttribute('data-itt-hapus')) {
-        if (window.confirm('Hapus indikator ini? Capaian dan komentarnya ikut terhapus.')) kirim({ action: 'dbIttHapus', program: $('ff-prog').value, id: t.getAttribute('data-itt-hapus') }, 'Indikator dihapus.');
-      }
-      else if (t.hasAttribute('data-bud-ubah')) ubahBud(t.getAttribute('data-prog'), t.getAttribute('data-bud-ubah'));
-      else if (t.hasAttribute('data-bud-hapus')) {
-        if (window.confirm('Hapus baris budget ini?')) kirim({ action: 'dbBudgetHapus', program: t.getAttribute('data-prog'), id: t.getAttribute('data-bud-hapus') }, 'Budget dihapus.');
       }
     });
     halaman.addEventListener('change', function(e) {
@@ -703,7 +501,7 @@
       tampilkan();
       if (Date.now() - S.at > SEGAR) muat(true);
     } else {
-      ['itt', 'budget', 'form'].forEach(function(k) { var el = $('itt-pane-' + k); if (el) el.innerHTML = '<div class="itt-kosong">Memuat data…</div>'; });
+      ['itt', 'budget'].forEach(function(k) { var el = $('itt-pane-' + k); if (el) el.innerHTML = '<div class="itt-kosong">Memuat data…</div>'; });
       muat();
     }
   };
