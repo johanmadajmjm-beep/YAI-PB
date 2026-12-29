@@ -1084,3 +1084,16 @@ html[data-theme="dark"] .notif-panel { box-shadow: 0 12px 40px rgba(0,0,0,.55); 
   .stat-grid.g4.kpi-satu .stat-label { font-size: 8.5px; letter-spacing: 0; white-space: normal; line-height: 1.2; min-height: 20px; margin-bottom: 4px; }
   .stat-grid.g4.kpi-satu .stat-value { font-size: 12.5px; letter-spacing: -.6px; margin-bottom: 0; }
 }
+
+
+/* HP: filter Monitoring Program dan Analisis Data dalam satu baris */
+@media (max-width: 600px) {
+  #itt-filter, #page-analitik .filter-bar { grid-template-columns: 1.4fr 1fr .8fr auto; gap: 6px; padding: 8px; align-items: end; }
+  #page-analitik .filter-bar:has(#abd-proyek) { grid-template-columns: 1.4fr 1fr .8fr .8fr auto; }
+  #page-analitik .filter-bar:has(#bd-ya) { grid-template-columns: 1fr 1fr; }
+  #itt-filter .fg.fg-wide, #page-analitik .filter-bar .fg.fg-wide { grid-column: auto; }
+  #itt-filter .filter-actions, #page-analitik .filter-bar .filter-actions { grid-column: auto; width: auto; }
+  #itt-filter .fg label, #page-analitik .filter-bar .fg label { font-size: 8px; letter-spacing: .2px; }
+  #itt-filter .fg select, #page-analitik .filter-bar .fg select { font-size: 10.5px; padding: 6px 3px; }
+  #itt-filter .btn-filter, #page-analitik .filter-bar .btn-filter { padding: 6px 7px; font-size: 10.5px; }
+}
