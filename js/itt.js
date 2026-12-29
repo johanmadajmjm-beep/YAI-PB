@@ -8,7 +8,8 @@
   'use strict';
 
   var S = { daftar: null, data: null, tab: 'itt', sub: 'itt', sibuk: false, siap: false, bulan: false,
-            progItt: '', progBud: '', formProg: '', budProg: '' };
+            progItt: '', progBud: '', formProg: '', budProg: '', at: 0, seq: 0 };
+  var CACHE_KEY = 'yai_itt_v1', CACHE_UMUR = 24 * 60 * 60 * 1000, SEGAR = 20000;
   var NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var JENIS = [['jumlah', 'Jumlah'], ['kumulatif', 'Kumulatif'], ['persentase', 'Persentase'], ['rata-rata', 'Rata-rata']];
   var _ubahItt = null, _ubahBud = null;
@@ -113,28 +114,59 @@
     });
     return hasil;
   }
-  function olah(p) {
-    var itt = objek(p.itt).map(function(o) {
-      return {
-        id: String(o.ID), kodeOC: String(o.Kode_OC || ''), outcome: o.Outcome || '', kodeIO: String(o.Kode_IO || ''), io: o.IO || '',
-        kodeOP: String(o.Kode_OP || ''), output: o.Output || '', kodeInd: String(o.Kode_Indikator || ''), indikator: o.Indikator || '',
-        jenis: o.Jenis_Hitungan || 'jumlah', target: angka(o.Target), tahun: parseInt(o.Tahun, 10),
-        kom: [o.Komentar_K1 || '', o.Komentar_K2 || '', o.Komentar_K3 || '', o.Komentar_K4 || ''], raw: o
-      };
-    });
-    var bud = objek(p.budget).map(function(o) {
-      return { id: String(o.ID), kodeOP: String(o.Kode_OP || ''), kodeAkt: String(o.Kode_Aktivitas || ''), aktivitas: o.Aktivitas || '',
-               kodeBL: String(o.Kode_Budgetline || ''), item: o.Item_Budget || '', budget: angka(o.Budget_Rp) || 0 };
-    });
+  function bentukItt(o) {
+    return {
+      id: String(o.ID), kodeOC: String(o.Kode_OC || ''), outcome: o.Outcome || '', kodeIO: String(o.Kode_IO || ''), io: o.IO || '',
+      kodeOP: String(o.Kode_OP || ''), output: o.Output || '', kodeInd: String(o.Kode_Indikator || ''), indikator: o.Indikator || '',
+      jenis: o.Jenis_Hitungan || 'jumlah', target: angka(o.Target), tahun: parseInt(o.Tahun, 10),
+      kom: [o.Komentar_K1 || '', o.Komentar_K2 || '', o.Komentar_K3 || '', o.Komentar_K4 || ''], raw: o
+    };
+  }
+  function bentukBud(o) {
+    return { id: String(o.ID), kodeOP: String(o.Kode_OP || ''), kodeAkt: String(o.Kode_Aktivitas || ''), aktivitas: o.Aktivitas || '',
+             kodeBL: String(o.Kode_Budgetline || ''), item: o.Item_Budget || '', budget: angka(o.Budget_Rp) || 0 };
+  }
+  function urutkan(p) {
     function urut(a, b) { return String(a).localeCompare(String(b), 'id', { numeric: true }); }
-    itt.sort(function(a, b) {
+    p.rows.sort(function(a, b) {
       return urut(a.kodeOC, b.kodeOC) || urut(a.kodeIO, b.kodeIO) || urut(a.kodeOP, b.kodeOP) || urut(a.kodeInd, b.kodeInd) || (a.tahun - b.tahun);
     });
-    bud.sort(function(a, b) { return urut(a.kodeOP, b.kodeOP) || urut(a.kodeAkt, b.kodeAkt) || urut(a.kodeBL, b.kodeBL); });
-    p.rows = itt;
-    p.bud = bud;
+    p.bud.sort(function(a, b) { return urut(a.kodeOP, b.kodeOP) || urut(a.kodeAkt, b.kodeAkt) || urut(a.kodeBL, b.kodeBL); });
+  }
+  function olah(p) {
+    p.rows = objek(p.itt).map(bentukItt);
+    p.bud = objek(p.budget).map(bentukBud);
+    urutkan(p);
+    delete p.itt; delete p.budget;
     return p;
   }
+
+  /* ── Cache di browser (data lama tampil dulu, lalu diperbarui di latar belakang) ──
+     Disimpan di sessionStorage per pengguna; dihapus saat logout (kuncinya terdaftar di auth.js). */
+  function penggunaIni() {
+    var se = window.AUTH && window.AUTH.getSession ? window.AUTH.getSession() : null;
+    return se ? String(se.username || '') : '';
+  }
+  function simpanCache() {
+    try {
+      var u = penggunaIni();
+      if (!u || !S.data) return;
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ u: u, at: S.at || Date.now(), daftar: S.daftar, data: S.data }));
+    } catch (e) { try { sessionStorage.removeItem(CACHE_KEY); } catch (e2) {} }
+  }
+  function bacaCache() {
+    try {
+      var c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+      if (!c || c.u !== penggunaIni() || !c.data || !c.daftar || (Date.now() - c.at) > CACHE_UMUR) return false;
+      S.daftar = c.daftar; S.data = c.data; S.at = c.at;
+      return true;
+    } catch (e) { return false; }
+  }
+  function sedangMengetik() {
+    var a = document.activeElement, h = $('page-itt');
+    return !!(a && h && h.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  }
+
   function lengkap(p) {
     return !!(p && p.tahunMulai && p.bulanAkhir && p.tahunAkhir && p.bulanMulai &&
       (p.koordinator || []).length && (p.finance || []).length && (p.staf || []).length);
@@ -497,30 +529,90 @@
     $('bf-judul').scrollIntoView({ block: 'start' });
   }
 
-  /* ── Kirim + muat ulang ── */
+  /* ── Kirim, lalu pasang hasilnya langsung ke data di layar (tanpa memuat ulang dari server) ── */
+  function int(v) { return parseInt(v, 10); }
+  function terapkan(body, res) {
+    S.seq++;
+    var p = progByName(body.program), it, raw, i;
+    if (body.action === 'dbIttProgramSimpan') {
+      if (!p) {
+        p = { program: body.program, edit: true, rows: [], bud: [] };
+        S.data.push(p);
+        S.daftar.program.push({ program: body.program, bulanMulai: int(body.bulanMulai), edit: true });
+        S.daftar.programBaru = (S.daftar.programBaru || []).filter(function(n) { return n !== body.program; });
+      }
+      p.bulanMulai = int(body.bulanMulai); p.tahunMulai = int(body.tahunMulai);
+      p.bulanAkhir = int(body.bulanAkhir); p.tahunAkhir = int(body.tahunAkhir);
+      p.koordinator = body.koordinator || []; p.finance = body.finance || []; p.staf = body.staf || [];
+      S.daftar.program.forEach(function(d) { if (d.program === body.program) d.bulanMulai = p.bulanMulai; });
+    } else if (!p) { return; }
+    else if (body.action === 'dbIttSimpan') {
+      it = body.item;
+      raw = { ID: res.id, Kode_OC: String(it.kodeOC).trim(), Outcome: String(it.outcome).trim(), Kode_IO: String(it.kodeIO || '').trim(), IO: String(it.io || '').trim(),
+              Kode_OP: String(it.kodeOP).trim(), Output: String(it.output).trim(), Kode_Indikator: String(it.kodeInd).trim(), Indikator: String(it.indikator).trim(),
+              Jenis_Hitungan: String(it.jenis).toLowerCase(), Target: angka(it.target), Tahun: int(it.tahun) };
+      var lama = p.rows.filter(function(r) { return r.id === String(res.id); })[0];
+      if (lama) { for (var k in raw) lama.raw[k] = raw[k]; p.rows[p.rows.indexOf(lama)] = bentukItt(lama.raw); }
+      else { raw.Komentar_K1 = raw.Komentar_K2 = raw.Komentar_K3 = raw.Komentar_K4 = ''; p.rows.push(bentukItt(raw)); }
+      urutkan(p);
+    } else if (body.action === 'dbIttHapus') {
+      p.rows = p.rows.filter(function(r) { return r.id !== String(body.id); });
+    } else if (body.action === 'dbBudgetSimpan') {
+      var b = body.budget;
+      raw = { ID: res.id, Kode_OP: String(b.kodeOP).trim(), Kode_Aktivitas: String(b.kodeAkt).trim(), Aktivitas: String(b.aktivitas).trim(),
+              Kode_Budgetline: String(b.kodeBL).trim(), Item_Budget: String(b.item).trim(), Budget_Rp: angka(b.budget) };
+      p.bud = p.bud.filter(function(x) { return x.id !== String(res.id); });
+      p.bud.push(bentukBud(raw));
+      urutkan(p);
+    } else if (body.action === 'dbBudgetHapus') {
+      p.bud = p.bud.filter(function(x) { return x.id !== String(body.id); });
+    }
+    S.at = Date.now();
+    simpanCache();
+  }
   function kirim(body, ok, tanganiGagal) {
     if (S.sibuk) return;
     S.sibuk = true;
-    pesan('');
+    pesan('Menyimpan…', 'ok');
     panggil(body).then(function(res) {
       S.sibuk = false;
-      if (res && res.ok) { pesan(ok, 'ok'); _ubahItt = null; _ubahBud = null; return muat(true); }
+      if (res && res.ok) {
+        _ubahItt = null; _ubahBud = null;
+        if (body.sinkron === true) { pesan(ok, 'ok'); return muat(); }
+        terapkan(body, res);
+        isiFilter();
+        gambar();
+        pesan(ok, 'ok');
+        return;
+      }
       if (tanganiGagal && res && tanganiGagal(res)) return;
       pesan((res && res.error) || 'Gagal menyimpan.', 'err');
     }).catch(function(e) { S.sibuk = false; gagal(e); });
   }
-  function muat() {
+  /* sunyi = pembaruan di latar belakang: tampilan lama tetap dipakai sampai data baru tiba */
+  function muat(sunyi) {
+    var seq = S.seq;
     return Promise.all([panggil({ action: 'dbIttDaftar' }), panggil({ action: 'dbIttBaca' })]).then(function(r) {
-      if (!r[0] || !r[0].ok || !r[1] || !r[1].ok) { pesan((r[0] && r[0].error) || (r[1] && r[1].error) || 'Gagal memuat ITT.', 'err'); return; }
+      if (!r[0] || !r[0].ok || !r[1] || !r[1].ok) {
+        if (!sunyi || !S.data) pesan((r[0] && r[0].error) || (r[1] && r[1].error) || 'Gagal memuat data.', 'err');
+        return;
+      }
+      if (seq !== S.seq) return;   /* ada perubahan lokal sejak permintaan ini dikirim */
       S.daftar = r[0];
       S.data = r[1].program.map(olah);
-      var adaEdit = S.daftar.program.some(function(p) { return p.edit; }) || S.daftar.programBaru.length > 0;
-      var tf = document.querySelector('#itt-tabs [data-itt="form"]');
-      if (tf) tf.style.display = adaEdit ? '' : 'none';
-      if (!adaEdit && S.tab === 'form') S.tab = 'itt';
-      isiFilter();
-      gambar();
-    }).catch(gagal);
+      S.at = Date.now();
+      simpanCache();
+      if (sunyi && sedangMengetik()) return;
+      tampilkan();
+    }).catch(function(e) { if (!sunyi || !S.data) gagal(e); });
+  }
+  function tampilkan() {
+    var adaEdit = S.daftar.program.some(function(p) { return p.edit; }) || (S.daftar.programBaru || []).length > 0;
+    var tf = document.querySelector('#itt-tabs [data-itt="form"]');
+    if (tf) tf.style.display = adaEdit ? '' : 'none';
+    if (!adaEdit && S.tab === 'form') S.tab = 'itt';
+    isiFilter();
+    gambar();
   }
 
   /* ── Tampilan ── */
@@ -585,7 +677,7 @@
         panggil({ action: 'dbIttCapaian', program: prog, id: id, bulan: bln, nilai: v }).then(function(res) {
           if (res && res.ok) {
             var p = progByName(prog), r = p && p.rows.filter(function(x) { return x.id === id; })[0];
-            if (r) { r.raw[bln] = v === '' ? '' : v; perbaruiBaris(prog, id); }
+            if (r) { r.raw[bln] = v === '' ? '' : v; S.seq++; S.at = Date.now(); perbaruiBaris(prog, id); simpanCache(); }
             pesan('Capaian disimpan.', 'ok');
           } else pesan((res && res.error) || 'Gagal menyimpan capaian.', 'err');
         }).catch(gagal);
@@ -594,7 +686,7 @@
         panggil({ action: 'dbIttKomentar', program: prog2, id: id2, kuartal: q, komentar: t.value }).then(function(res) {
           if (res && res.ok) {
             var p2 = progByName(prog2), r2 = p2 && p2.rows.filter(function(x) { return x.id === id2; })[0];
-            if (r2) r2.kom[q - 1] = t.value;
+            if (r2) { r2.kom[q - 1] = t.value; r2.raw['Komentar_K' + q] = t.value; S.seq++; S.at = Date.now(); simpanCache(); }
             pesan('Komentar disimpan.', 'ok');
           } else pesan((res && res.error) || 'Gagal menyimpan komentar.', 'err');
         }).catch(gagal);
@@ -604,6 +696,13 @@
 
   window.bukaITT = function() {
     pasang();
-    muat();
+    if (!S.data) bacaCache();
+    if (S.data) {
+      tampilkan();
+      if (Date.now() - S.at > SEGAR) muat(true);
+    } else {
+      ['itt', 'budget', 'form'].forEach(function(k) { var el = $('itt-pane-' + k); if (el) el.innerHTML = '<div class="itt-kosong">Memuat data…</div>'; });
+      muat();
+    }
   };
 })();
