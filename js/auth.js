@@ -25,7 +25,7 @@ window.AUTH_READY = false;
    sessionStorage tab ini dan dikirim setiap kali meminta data.
 ══════════════════════════════════════════════════ */
 var SESSION_KEY    = 'yai_auth_v2';
-var RAW_CACHE_KEYS = ['yai_raw_v8', 'yai_raw_ttl_v8'];
+var RAW_CACHE_KEYS = ['yai_raw_v8', 'yai_raw_ttl_v8', 'yai_itt_v1'];
 var _loginWaiters  = [];
 
 /* Sesi format lama (tanpa token) tidak berlaku lagi */
