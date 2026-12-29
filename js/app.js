@@ -35,7 +35,7 @@ function navigate(page) {
     dashboard:   'Beranda',
     beneficiary: 'Data Beneficiary',
     pjum:        'Data PJUM',
-    itt:         'ITT',
+    itt:         'Monitoring Program',
     wilayah:     'Cakupan Wilayah',
     analitik:    'Analisis Data',
     laporan:     'Pusat Laporan',
